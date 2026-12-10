@@ -604,6 +604,17 @@ P.parseHTML = function (html, url) {
 
 /* ---------- entry point for anything pasted ---------- */
 P.MARK = 'RECIPE-WAREHOUSE';
+/* The Shortcut sends the page as Base64, because iOS turns raw HTML into plain text.
+   Returns the page, '' if the Base64 is incomplete, or null if this isn't an encoded page. */
+function decodePage(body) {
+  if (!/^\s*(PC|77u\/|ICA|Cg|DQo|CQ)[A-Za-z0-9+/=\s]*$/.test(body)) return null;
+  const packed = body.replace(/\s+/g, '');
+  if (packed.length % 4) return '';
+  try {
+    const bytes = Uint8Array.from(atob(packed), c => c.charCodeAt(0));
+    return new TextDecoder('utf-8').decode(bytes);
+  } catch (e) { return ''; }
+}
 P.parseImport = function (raw) {
   raw = String(raw || '').replace(/^﻿/, '');
   let url = '', body = raw;
@@ -616,6 +627,9 @@ P.parseImport = function (raw) {
     while (nl.length && !nl[0].trim()) nl.shift();
     url = urls[0] || '';
     body = nl.join('\n');
+    const page = decodePage(body);
+    if (page === '') return { error: 'The page was cut off while copying. Go back to the recipe and use the Save button again.' };
+    if (page !== null) body = page;
   }
   const trimmed = body.trim();
   if (!trimmed) {
