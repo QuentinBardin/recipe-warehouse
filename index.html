@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recipe Warehouse</title>
+<meta name="description" content="A personal recipe box: save recipes from links, captions and PDFs, cook from them offline, and share them as image cards or PDFs.">
+<meta name="theme-color" content="#F4ECDD">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Recipe Warehouse">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* VOICE: warm, homey, unhurried. IDEA: a well-loved recipe box of index cards.
+   PICTURE: each recipe is a paper card; the library is the box. COLOUR: paper cream,
+   ink brown, terracotta accent, sage support. TYPE: system serif for titles, system sans for body.
+   LAYOUT: single phone column, bottom tab bar, safe-area aware. */
+:root{
+  --bg:#F4ECDD; --paper:#FFFBF2; --ink:#3A2E28; --muted:#82715F; --line:#E5D6BD;
+  --accent:#B4532A; --accent-ink:#fff; --sage:#5F7A55; --warn:#9A5B12; --chip:#EFE3CD;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --r:14px; --shadow:0 1px 0 rgba(58,46,40,.06),0 6px 18px -10px rgba(58,46,40,.35);
+  --tabh:64px;
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+input[type=checkbox]{accent-color:var(--accent)}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 var(--sans);overflow-x:clip;
+  background-image:radial-gradient(rgba(130,100,60,.05) 1px,transparent 1px);background-size:6px 6px;
+  padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom) + 16px)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:30px} h2{font-size:22px} h3{font-size:18px}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea,select{font-size:16px}
+button{cursor:pointer}
+a{color:var(--accent)}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Top bar */
+.top{position:sticky;top:0;z-index:20;background:rgba(244,236,221,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  padding:calc(env(safe-area-inset-top) + 10px) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));
+  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;min-height:56px}
+.top h1{font-size:22px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;flex:none}
+.iconbtn:active{background:var(--chip)}
+.iconbtn svg{width:24px;height:24px}
+
+main{padding:14px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));max-width:760px;margin:0 auto}
+
+/* Buttons & inputs */
+.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-weight:600}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent}
+.btn.danger{color:#A2361C}
+.btn.block{width:100%}
+.btn svg{width:20px;height:20px}
+.field{display:block;margin:0 0 14px}
+.field>span{display:block;font-size:13px;color:var(--muted);margin:0 0 5px;font-weight:600}
+.inp{width:100%;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--paper)}
+textarea.inp{min-height:140px;resize:vertical;line-height:1.45}
+.inp:focus,.btn:focus-visible,.iconbtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.pad{padding:16px}
+.stack>*+*{margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;background:var(--chip);border:1px solid transparent;font-size:14px;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--paper)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.wrapchips{display:flex;gap:8px;flex-wrap:wrap}
+.banner{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:#FBE7D0;border:1px solid #EFC9A0;margin:0 0 14px;font-size:14px}
+.banner b{font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(var(--tabh) + env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:12px 16px;border-radius:12px;font-size:15px;z-index:60;max-width:min(92vw,480px);box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <button class="iconbtn hidden" id="backBtn" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <h1 id="topTitle">Recipe Warehouse</h1>
+  <div id="topActions" class="row" style="flex-wrap:nowrap;gap:2px"></div>
+</header>
+
+<style>
+/* Library */
+.search{position:relative;margin:0 0 10px}
+.search input{padding-left:42px}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted)}
+.rlist{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:620px){.rlist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ritem{display:flex;gap:12px;padding:10px;align-items:center;text-decoration:none;color:inherit}
+.thumb{width:84px;height:84px;border-radius:10px;flex:none;object-fit:cover;background:var(--chip);display:grid;place-items:center;overflow:hidden}
+.thumb svg{width:34px;height:34px;color:#C9B595}
+.ritem h3{font-size:17px;margin:0 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{text-align:center;padding:40px 18px}
+.empty .box{width:150px;margin:0 auto 18px}
+.count{font-size:13px;color:var(--muted);margin:2px 0 10px}
+</style>
+<main id="view"></main>
+
+<style>
+/* Recipe view */
+.hero{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r);background:var(--chip);display:block}
+.rtitle{font-size:30px;margin:14px 0 6px}
+.src{font-size:14px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+.pill{background:var(--chip);border-radius:999px;padding:5px 12px;font-size:14px;white-space:nowrap}
+.scaler{display:flex;align-items:center;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px}
+.scaler button{width:40px;height:38px;border:0;border-radius:9px;background:var(--chip);font-size:20px;font-weight:700}
+.scaler span{min-width:84px;text-align:center;font-weight:600;font-size:15px}
+.sec{margin:22px 0 8px;display:flex;align-items:center;gap:10px}
+.sec h2{flex:1}
+ul.ings{list-style:none;margin:0;padding:0}
+ul.ings li{display:flex;gap:12px;padding:11px 2px;border-bottom:1px dashed var(--line);align-items:flex-start}
+ul.ings li .box{width:22px;height:22px;border:2px solid #C9B595;border-radius:6px;flex:none;margin-top:1px;display:grid;place-items:center}
+ul.ings li.done{color:var(--muted);text-decoration:line-through}
+ul.ings li.done .box{background:var(--sage);border-color:var(--sage)}
+ul.ings li.done .box::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+li.h,.lh{font-family:var(--serif);font-weight:600;font-size:17px;padding-top:16px!important;border-bottom:0!important}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.steps li{position:relative;padding:12px 2px 12px 44px;border-bottom:1px dashed var(--line)}
+ol.steps li:not(.h)::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:11px;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+ol.steps li.done{color:var(--muted)}
+ol.steps li.done::before{background:var(--sage)}
+ol.steps li.h{padding-left:2px}
+.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0 8px}
+.notes{white-space:pre-wrap}
+</style>
+
+<style>
+/* Editor / review */
+.lines{display:flex;flex-direction:column;gap:8px}
+.line{display:flex;gap:6px;align-items:flex-start}
+.line textarea{flex:1;min-height:46px;height:46px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);resize:none;overflow:hidden;line-height:1.4}
+.line.hd textarea{font-family:var(--serif);font-weight:600;background:#F6EEDF}
+.lbtn{width:40px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;color:var(--muted)}
+.lbtn svg{width:18px;height:18px}
+.quality{border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:14px}
+.q-good{background:#E4EDDD;border:1px solid #C5D6B9}
+.q-check{background:#FBE7D0;border:1px solid #EFC9A0}
+.photoedit{display:flex;gap:12px;align-items:center}
+.photoedit img,.photoedit .thumb{width:96px;height:96px;border-radius:12px;object-fit:cover}
+.tagbox{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--paper);min-height:46px;align-items:center}
+.tagbox input{border:0;outline:0;background:transparent;flex:1;min-width:110px;min-height:30px}
+.tagbox .chip button{border:0;background:transparent;padding:0 0 0 2px;font-size:16px;line-height:1}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+</style>
+
+<style>
+/* Add, pantry, settings */
+.bigadd{display:flex;gap:14px;align-items:center;padding:16px;text-align:left;width:100%;border:1px solid var(--line);background:var(--paper);border-radius:var(--r);box-shadow:var(--shadow)}
+.bigadd .ic{width:48px;height:48px;border-radius:12px;background:var(--chip);display:grid;place-items:center;flex:none;color:var(--accent)}
+.bigadd .ic svg{width:26px;height:26px}
+.bigadd.hero2{background:var(--accent);border-color:var(--accent);color:#fff}
+.bigadd.hero2 .ic{background:rgba(255,255,255,.18);color:#fff}
+.bigadd b{display:block;font-size:17px}
+.bigadd small{display:block;opacity:.8;font-size:14px}
+.match{padding:12px 14px;display:block;text-decoration:none;color:inherit}
+.bar{height:6px;border-radius:6px;background:var(--chip);overflow:hidden;margin:8px 0 6px}
+.bar i{display:block;height:100%;background:var(--sage);border-radius:6px}
+.miss{font-size:13px;color:var(--warn)}
+.steplist{margin:0;padding-left:22px}
+.steplist li{margin:0 0 10px}
+.kbd{display:inline-block;padding:1px 7px;border-radius:6px;background:var(--chip);border:1px solid var(--line);font-weight:600;font-size:14px;white-space:nowrap}
+details.help{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:0 14px;margin:0 0 12px}
+details.help summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+details.help[open]{padding-bottom:12px}
+</style>
+
+<style>
+/* Sheets, cook mode, tabs */
+.scrim{position:fixed;inset:0;background:rgba(30,22,18,.45);z-index:70;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--paper);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet h2{margin:0 0 6px}
+.sheet .btn{width:100%;margin-top:10px}
+.cook{position:fixed;inset:0;z-index:80;background:var(--paper);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) max(18px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 14px) max(18px,env(safe-area-inset-left))}
+.cook .ctop{display:flex;align-items:center;gap:8px}
+.cook .ctop .grow{font-weight:600;color:var(--muted);text-align:center}
+.cook .cbody{flex:1;overflow:auto;display:flex;flex-direction:column;justify-content:center;padding:10px 4px}
+.cook .cnum{font-family:var(--serif);color:var(--accent);font-size:20px;font-weight:700;margin:0 0 10px}
+.cook .ctext{font-family:var(--serif);font-size:clamp(24px,6.4vw,36px);line-height:1.32}
+.cook .cnav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+.cook .cnav .btn{min-height:58px;font-size:18px}
+.prog{height:5px;background:var(--chip);border-radius:5px;margin:8px 0 0;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,251,242,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+nav.tabs a{height:var(--tabh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--muted);font-size:12px;font-weight:600}
+nav.tabs a svg{width:25px;height:25px}
+nav.tabs a.on{color:var(--accent)}
+body.cooking nav.tabs,body.cooking .top{display:none}
+</style>
+
+<nav class="tabs" id="tabs">
+  <a href="#/" data-tab="lib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M6 9V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v4"/><path d="M9 13h6"/></svg>Recipes</a>
+  <a href="#/add" data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</a>
+  <a href="#/pantry" data-tab="pantry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M8 7c0-1.5 1-2 1-3M12 7c0-1.5 1-2 1-3M16 7c0-1.5 1-2 1-3"/></svg>What to cook</a>
+  <a href="#/settings" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Backup &amp; help</a>
+</nav>
+
+<script src="jspdf.umd.min.js" defer></script>
+
+<script>
+/*PARSER-START*/
+(function (global) {
+'use strict';
+const P = {};
+
+/* ---------- small text helpers ---------- */
+const UF = { '½': 1/2, '⅓': 1/3, '⅔': 2/3, '¼': 1/4, '¾': 3/4, '⅛': 1/8, '⅜': 3/8, '⅝': 5/8, '⅞': 7/8, '⅕': 1/5, '⅖': 2/5, '⅗': 3/5, '⅘': 4/5, '⅙': 1/6, '⅚': 5/6 };
+const UFC = '½⅓⅔¼¾⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚';
+P.squash = s => String(s == null ? '' : s).replace(/[​-‍﻿]/g, '').replace(/ /g, ' ').replace(/[ \t]+/g, ' ').trim();
+
+function parseFrag(html) {
+  return new DOMParser().parseFromString('<!doctype html><html><body>' + html + '</body></html>', 'text/html');
+}
+// Turn a string that may contain HTML or entities into clean lines
+P.htmlToLines = function (s) {
+  s = String(s == null ? '' : s);
+  if (!/[<&]/.test(s)) return s.split(/\r?\n+/).map(P.squash).filter(Boolean);
+  s = s.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|li|div|h[1-6]|tr|section|article|ul|ol)>/gi, '\n').replace(/<(li|p|h[1-6])\b[^>]*>/gi, '\n');
+  const d = parseFrag(s);
+  return (d.body.textContent || '').split(/\n+/).map(P.squash).filter(Boolean);
+};
+P.decode = s => P.htmlToLines(s).join(' ');
+
+/* ---------- quantities & scaling ---------- */
+const NUM = '(?:\\d+\\s+\\d+\\s*\\/\\s*\\d+|\\d+\\s*\\/\\s*\\d+|\\d+\\s*[' + UFC + ']|\\d*\\.\\d+|\\d+|[' + UFC + '])';
+const QTY_RE = new RegExp('^(\\s*(?:about|approx\\.?|approximately|roughly)?\\s*)(' + NUM + ')(\\s*(?:-|–|—|to)\\s*(' + NUM + '))?', 'i');
+P.parseNum = function (s) {
+  s = String(s).trim();
+  let m;
+  if ((m = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/))) return +m[1] + (+m[3] ? m[2] / m[3] : 0);
+  if ((m = s.match(/^(\d+)\s*\/\s*(\d+)$/))) return +m[2] ? m[1] / m[2] : NaN;
+  if ((m = s.match(new RegExp('^(\\d+)\\s*([' + UFC + '])$')))) return +m[1] + UF[m[2]];
+  if (UF[s] !== undefined) return UF[s];
+  return parseFloat(s);
+};
+const FR = [[0, ''], [1/8, '⅛'], [1/4, '¼'], [1/3, '⅓'], [3/8, '⅜'], [1/2, '½'], [5/8, '⅝'], [2/3, '⅔'], [3/4, '¾'], [7/8, '⅞'], [1, '']];
+P.fmtNum = function (n) {
+  if (!isFinite(n)) return '';
+  if (n >= 20) return String(Math.round(n));
+  let whole = Math.floor(n), frac = n - whole, best = null, bd = 1;
+  for (const [v, g] of FR) { const d = Math.abs(frac - v); if (d < bd) { bd = d; best = [v, g]; } }
+  if (bd <= 0.035) {
+    if (best[0] === 1) { whole += 1; return String(whole); }
+    if (!best[1]) return String(whole);
+    return (whole ? whole : '') + best[1];
+  }
+  return String(Math.round(n * 100) / 100);
+};
+P.scaleLine = function (line, f) {
+  if (!line || f === 1 || /^#\s/.test(line)) return line;
+  const m = String(line).match(QTY_RE);
+  if (!m) return line;
+  const a = P.parseNum(m[2]);
+  if (!isFinite(a)) return line;
+  let out = m[1] + P.fmtNum(a * f);
+  if (m[3]) { const b = P.parseNum(m[4]); if (isFinite(b)) out += '–' + P.fmtNum(b * f); else out += m[3]; }
+  return out + line.slice(m[0].length);
+};
+
+/* ---------- time ---------- */
+P.isoMinutes = function (v) {
+  if (!v) return null;
+  if (typeof v === 'number') return v > 0 ? Math.round(v) : null;
+  const m = String(v).match(/P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:\d+(?:\.\d+)?S)?)?/i);
+  if (!m || !m[0] || m[0].length < 2) return P.textMinutes(String(v));
+  const t = (+m[1] || 0) * 1440 + (+m[2] || 0) * 60 + (+m[3] || 0);
+  return t > 0 ? Math.round(t) : null;
+};
+P.textMinutes = function (s) {
+  let t = 0, hit = false, m;
+  const h = /(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/i, mi = /(\d+)\s*(?:m|min|mins|minute|minutes)\b/i;
+  if ((m = s.match(h))) { t += parseFloat(m[1]) * 60; hit = true; }
+  if ((m = s.match(mi))) { t += +m[1]; hit = true; }
+  return hit && t > 0 ? Math.round(t) : null;
+};
+P.fmtMinutes = function (n) {
+  if (!n) return '';
+  const h = Math.floor(n / 60), m = n % 60;
+  return (h ? h + ' hr' : '') + (h && m ? ' ' : '') + (m ? m + ' min' : '');
+};
+
+/* ---------- line classification for plain text ---------- */
+const BULLET_RE = /^[\s•·▪◦●○◆◇■□✓✔☐☑►▶➤➢→⁃\-*–—~>]+/;
+const EMOJI_RE = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[️‍⃣])+\s*/u;
+const NUMBERED_RE = /^(?:step\s*)?\d{1,2}\s*[.):]\s+|^step\s*\d{1,2}\s*[-–:]?\s*/i;
+const UNIT_RE = /\b(cups?|c\.|tbsps?|tbs|tbl|tablespoons?|tsps?|teaspoons?|oz|ounces?|lbs?|pounds?|grams?|g|kg|kilograms?|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|cloves?|cans?|tins?|jars?|pinch(?:es)?|dash(?:es)?|bunch(?:es)?|sticks?|slices?|pieces?|sprigs?|stalks?|heads?|packets?|packages?|pkgs?|quarts?|qts?|pints?|pts?|handfuls?|scoops?|fl\.?\s?oz)\b/i;
+const QTY_START = new RegExp('^(?:about\\s+|approx\\.?\\s+)?(?:' + NUM + '|(?:a|an|one|two|three|four|five|six|half|a few|few|some|pinch|dash|handful|splash|sprinkle|juice of|zest of)\\b)', 'i');
+const VERB_RE = /^(preheat|heat|warm|add|mix|stir|whisk|combine|bake|cook|place|put|pour|bring|season|serve|remove|transfer|let|allow|cut|chop|dice|slice|mince|toss|fold|cover|simmer|boil|blend|puree|purée|sprinkle|top|drizzle|roast|grill|fry|sear|sauté|saute|marinate|garnish|spread|roll|line|grease|beat|cream|knead|rest|refrigerate|chill|freeze|flip|turn|reduce|return|set|divide|assemble|arrange|enjoy|make|prepare|in a|in the|using|once|when|while|meanwhile|after|then|finally|next|first|repeat|shape|form|coat|dip|dredge|brush|soak|rinse|drain|pat|peel|grate|zest|squeeze|melt|microwave|air fry|air-fry|scoop|pipe|fill|layer|stuff|wrap|press|scrape|taste|adjust|store|keep|discard|bake|broil|steam|poach|blanch|strain|sift|measure|crack|separate|swirl|mash|smash)\b/i;
+P.cleanLine = s => P.squash(String(s).replace(EMOJI_RE, '').replace(BULLET_RE, '').replace(EMOJI_RE, ''));
+P.isIngredientLike = function (l) {
+  const s = P.cleanLine(l);
+  if (!s || s.length > 110) return false;
+  if (NUMBERED_RE.test(s) && !/^\d+\s*[.)]\s*\d/.test(s) && VERB_RE.test(s.replace(NUMBERED_RE, ''))) return false;
+  if (/[.!?]\s+[A-Z]/.test(s)) return false;
+  if (QTY_START.test(s) && !VERB_RE.test(s)) return true;
+  if (UNIT_RE.test(s) && s.length <= 70 && !VERB_RE.test(s)) return true;
+  if (/\b(to taste|for serving|for garnish|optional)\b/i.test(s) && s.length <= 70) return true;
+  return false;
+};
+P.isStepLike = function (l) {
+  const raw = P.squash(l), s = P.cleanLine(l);
+  if (NUMBERED_RE.test(raw) || NUMBERED_RE.test(s)) return true;
+  if (VERB_RE.test(s)) return true;
+  return s.length > 90;
+};
+const ING_HEAD = /^[^\p{L}\p{N}]*(ingredients?|ingrédients|what you(?:'|’)?ll need|you(?:'|’)?ll need|you will need|shopping list)\b[^:]{0,30}:?\s*[^\p{L}\p{N}]*$/iu;
+const STEP_HEAD = /^[^\p{L}\p{N}]*(instructions?|directions?|method|steps?|how to make(?: it)?|preparation|to make|recipe steps|procedure)\b[^:]{0,30}:?\s*[^\p{L}\p{N}]*$/iu;
+const JUNK_RE = /^(#[\p{L}\p{N}_]+[\s,]*)+$|link in (my )?bio|^@[\w.]+\s*$|^(follow|save (this|for later)|comment\b|tag (a|your) friend|double tap|like (and|&) share|share (this|with))/iu;
+const SERVES_RE = /^[^\p{L}\p{N}]*(serves|servings?|yield|yields|makes)\s*:?\s*(?:about\s*)?(\d+)/iu;
+const TIME_RE = /^[^\p{L}\p{N}]*(prep(?:aration)?|cook(?:ing)?|total|bake|baking)\s*time\s*:?\s*(.+)$/iu;
+
+function splitInlineSteps(line) {
+  // "1. Do this 2. Do that" -> two lines
+  const parts = line.split(/\s+(?=(?:step\s*)?\d{1,2}[.)]\s+\D)/i);
+  return parts.length > 1 ? parts : [line];
+}
+function stripStep(s) { return P.squash(P.cleanLine(s).replace(NUMBERED_RE, '')); }
+function subHead(s) {
+  const c = P.cleanLine(s);
+  if (/:\s*$/.test(c) && c.length <= 45 && !QTY_START.test(c)) return '# ' + c.replace(/:\s*$/, '');
+  if (/^for the\b/i.test(c) && c.length <= 45 && !/[.]$/.test(c)) return '# ' + c.replace(/:\s*$/, '');
+  return null;
+}
+
+P.parseText = function (text, url) {
+  const r = blank(url);
+  const warnings = [];
+  let lines = String(text || '').split(/\r?\n/).map(P.squash).filter(Boolean);
+  // metadata + junk
+  const kept = [];
+  for (const l of lines) {
+    let m;
+    if (JUNK_RE.test(l)) continue;
+    if (!r.servings && (m = l.match(SERVES_RE)) && l.length < 40) { r.servings = +m[2]; r.yieldText = P.cleanLine(l); continue; }
+    if ((m = l.match(TIME_RE)) && l.length < 50) {
+      const mins = P.textMinutes(m[2]);
+      if (mins) { const k = m[1].toLowerCase(); if (/^prep/.test(k)) r.prepTime = mins; else if (/^total/.test(k)) r.totalTime = mins; else r.cookTime = mins; continue; }
+    }
+    kept.push(l);
+  }
+  lines = kept;
+  let iH = lines.findIndex(l => ING_HEAD.test(l) && l.length < 60);
+  let sH = lines.findIndex((l, i) => i > iH && STEP_HEAD.test(l) && l.length < 60);
+  const pre = [], ings = [], steps = [], post = [];
+  if (iH >= 0) {
+    pre.push(...lines.slice(0, iH));
+    const ingBlock = lines.slice(iH + 1, sH > iH ? sH : lines.length);
+    let inSteps = false;
+    for (const l of ingBlock) {
+      if (sH < 0 && !inSteps && !P.isIngredientLike(l) && P.isStepLike(l) && ings.length) inSteps = true;
+      if (inSteps) steps.push(l); else ings.push(l);
+    }
+    if (sH > iH) steps.push(...lines.slice(sH + 1));
+  } else if ((sH = lines.findIndex(l => STEP_HEAD.test(l) && l.length < 60)) >= 0) {
+    const before = lines.slice(0, sH);
+    for (const l of before) (P.isIngredientLike(l) ? ings : pre).push(l);
+    steps.push(...lines.slice(sH + 1));
+  } else {
+    // no headings at all: classify by shape
+    let phase = 0; // 0 pre, 1 ingredients, 2 steps
+    for (const l of lines) {
+      const ing = P.isIngredientLike(l), st = P.isStepLike(l);
+      if (phase === 0) { if (ing) { phase = 1; ings.push(l); } else if (st && pre.length >= 1) { phase = 2; steps.push(l); } else pre.push(l); }
+      else if (phase === 1) { if (ing || subHead(l)) ings.push(l); else if (st) { phase = 2; steps.push(l); } else ings.push(l); }
+      else steps.push(l);
+    }
+    warnings.push('No “Ingredients” or “Steps” headings were found, so the app sorted lines by how they look. Check the lists below.');
+  }
+  // title & description from the lines before the recipe
+  const preClean = pre.map(P.cleanLine).filter(Boolean);
+  if (preClean.length) {
+    const t = preClean.find(x => x.length <= 90 && !/^(https?:|www\.)/i.test(x));
+    if (t) { r.title = t.replace(/[#*_]+/g, '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/\s*[:–-]\s*$/, '').replace(/\s+/g, ' ').trim(); }
+    const rest = preClean.filter(x => x !== t && !/^(https?:|www\.)/i.test(x));
+    if (rest.length) r.description = rest.slice(0, 3).join(' ');
+  }
+  r.ingredients = ings.map(l => subHead(l) || P.cleanLine(l)).filter(Boolean);
+  const st2 = [];
+  for (const l of steps) for (const p of splitInlineSteps(l)) { const h = STEP_HEAD.test(p) ? null : (subHead(p) && p.length < 40 ? subHead(p) : null); const s = h || stripStep(p); if (s) st2.push(s); }
+  // Lines that look like closing notes ("Enjoy!") stay as steps; users can delete.
+  r.steps = st2;
+  if (!r.ingredients.length) warnings.push('No ingredients were found.');
+  if (!r.steps.length) warnings.push('No steps were found.');
+  r.quality = (r.ingredients.length && r.steps.length && iH >= 0) ? 'good' : 'check';
+  r.warnings = warnings;
+  r.method = 'text';
+  return r;
+};
+
+/* ---------- HTML / web page parsing ---------- */
+function blank(url) {
+  return { title: '', image: '', sourceUrl: url || '', sourceName: '', description: '', servings: null, yieldText: '', prepTime: null, cookTime: null, totalTime: null, ingredients: [], steps: [], notes: '', tags: [] };
+}
+function isRecipeType(t) { return [].concat(t || []).some(x => /(^|[\/:#])recipe$/i.test(String(x).trim())); }
+function findRecipe(node, d) {
+  d = d || 0;
+  if (!node || d > 10) return null;
+  if (Array.isArray(node)) { for (const n of node) { const r = findRecipe(n, d + 1); if (r) return r; } return null; }
+  if (typeof node !== 'object') return null;
+  if (isRecipeType(node['@type'])) return node;
+  for (const k of ['@graph', 'mainEntity', 'mainEntityOfPage', 'hasPart', 'about', 'itemListElement', 'item']) {
+    if (node[k] && typeof node[k] === 'object') { const r = findRecipe(node[k], d + 1); if (r) return r; }
+  }
+  return null;
+}
+function safeJSON(txt) {
+  txt = String(txt || '').trim().replace(/^<!\[CDATA\[/, '').replace(/\]\]>$/, '').replace(/^\s*\/\/.*$/gm, '');
+  try { return JSON.parse(txt); } catch (e) { }
+  try { return JSON.parse(txt.replace(/[\u0000-\u001F]+/g, ' ')); } catch (e) { }
+  try { return JSON.parse(txt.replace(/[\u0000-\u001F]+/g, ' ').replace(/,\s*([}\]])/g, '$1')); } catch (e) { }
+  return null;
+}
+function pickImage(x) {
+  if (!x) return '';
+  if (typeof x === 'string') return x;
+  if (Array.isArray(x)) { for (const i of x) { const r = pickImage(i); if (r) return r; } return ''; }
+  if (typeof x === 'object') return x.url || x.contentUrl || (/^https?:/.test(x['@id'] || '') ? x['@id'] : '') || '';
+  return '';
+}
+function absUrl(u, base) { try { return u ? new URL(u, base || undefined).href : ''; } catch (e) { return /^https?:/i.test(u) ? u : ''; } }
+function instructions(x, out) {
+  if (x == null) return;
+  if (typeof x === 'string') { P.htmlToLines(x).forEach(l => out.push(l)); return; }
+  if (Array.isArray(x)) { x.forEach(i => instructions(i, out)); return; }
+  if (typeof x === 'object') {
+    const t = [].concat(x['@type'] || []).join(' ');
+    if (/HowToSection/i.test(t) || (x.itemListElement && !x.text)) {
+      if (x.name) out.push('# ' + P.decode(x.name));
+      instructions(x.itemListElement, out);
+      return;
+    }
+    const txt = x.text || x.description || x.name;
+    if (txt) P.htmlToLines(txt).forEach(l => out.push(l));
+  }
+}
+function tagsFrom(rec) {
+  const raw = [].concat(rec.recipeCategory || [], rec.recipeCuisine || []);
+  const out = [];
+  for (const v of raw) for (const p of String(v).split(/,/)) {
+    const t = P.decode(p).toLowerCase().trim();
+    if (t && t.length <= 24 && !out.includes(t)) out.push(t);
+  }
+  return out.slice(0, 4);
+}
+function cleanSteps(arr) {
+  // split sentences glued together without a space ("paper.Snap the chocolate") and inline "1. … 2. …"
+  const pieces = [];
+  for (let s of arr) {
+    s = P.squash(s);
+    if (!s) continue;
+    if (/^#\s/.test(s)) { pieces.push(s); continue; }
+    s.replace(/([a-z\)%°][.!?])(?=[A-Z][a-z])/g, '$1\n').split('\n').forEach(a => splitInlineSteps(a).forEach(b => pieces.push(b)));
+  }
+  let out = [];
+  for (let s of pieces) {
+    s = P.squash(s);
+    if (!/^#\s/.test(s)) s = s.replace(NUMBERED_RE, '');
+    if (s && out[out.length - 1] !== s) out.push(s);
+  }
+  // one giant paragraph: break it into sentences so cook mode works step by step
+  if (out.length === 1 && out[0].length > 300) {
+    const sent = out[0].split(/(?<=[.!?])\s+(?=[A-Z0-9])/);
+    if (sent.length > 1) out = sent;
+  }
+  return out;
+}
+function fromSchema(rec, r, base) {
+  r.title = P.decode(rec.name || rec.headline || '');
+  r.image = absUrl(pickImage(rec.image || rec.thumbnailUrl), base);
+  r.description = P.decode(rec.description || '');
+  if (r.description.length > 400) r.description = r.description.slice(0, 397) + '…';
+  const y = [].concat(rec.recipeYield || rec.yield || [])[0];
+  if (y != null && y !== '') { r.yieldText = P.decode(y); const n = String(y).match(/\d+/); if (n) r.servings = +n[0]; }
+  r.prepTime = P.isoMinutes(rec.prepTime); r.cookTime = P.isoMinutes(rec.cookTime); r.totalTime = P.isoMinutes(rec.totalTime);
+  r.ingredients = [].concat(rec.recipeIngredient || rec.ingredients || []).flatMap(x => typeof x === 'string' ? P.htmlToLines(x) : (x && x.text ? [P.decode(x.text)] : [])).map(P.squash).filter(Boolean);
+  const st = []; instructions(rec.recipeInstructions, st); r.steps = cleanSteps(st);
+  r.tags = tagsFrom(rec);
+  const pub = rec.publisher || rec.author;
+  const pn = [].concat(pub || [])[0];
+  if (pn && pn.name) r.sourceName = P.decode(pn.name);
+}
+function textsOf(nodes) { return Array.from(nodes).map(n => P.squash(n.textContent)).filter(Boolean); }
+function microdata(doc, r, base) {
+  const root = doc.querySelector('[itemtype*="schema.org/Recipe" i]');
+  if (!root) return false;
+  const q = p => root.querySelectorAll('[itemprop="' + p + '"]');
+  const val = el => el ? (el.getAttribute('content') || el.getAttribute('datetime') || el.getAttribute('src') || el.getAttribute('href') || el.textContent || '') : '';
+  r.title = P.squash(val(root.querySelector('[itemprop="name"]')));
+  r.ingredients = textsOf(q('recipeIngredient')).concat(textsOf(q('ingredients')));
+  const ins = q('recipeInstructions'); const st = [];
+  ins.forEach(el => { const items = el.querySelectorAll('li,[itemprop="text"]'); if (items.length) items.forEach(i => st.push(i.textContent)); else P.htmlToLines(el.innerHTML).forEach(x => st.push(x)); });
+  r.steps = cleanSteps(st);
+  const img = root.querySelector('[itemprop="image"]'); if (img) r.image = absUrl(val(img), base);
+  const y = root.querySelector('[itemprop="recipeYield"]'); if (y) { r.yieldText = P.squash(val(y)); const n = r.yieldText.match(/\d+/); if (n) r.servings = +n[0]; }
+  ['prepTime', 'cookTime', 'totalTime'].forEach(k => { const e = root.querySelector('[itemprop="' + k + '"]'); if (e) r[k] = P.isoMinutes(val(e)); });
+  return r.ingredients.length > 0 || r.steps.length > 0;
+}
+const ING_SEL = ['.wprm-recipe-ingredient', '.tasty-recipes-ingredients li', '.tasty-recipes-ingredients-body li', '.mv-create-ingredients li', '.recipe-ingredients li', '.ingredients li', '.ingredient-list li', 'li.ingredient', '[class*="ingredient"] li', 'li[class*="ingredient"]'];
+const STEP_SEL = ['.wprm-recipe-instruction-text', '.tasty-recipes-instructions li', '.tasty-recipes-instructions-body li', '.mv-create-instructions li', '.recipe-instructions li', '.instructions li', '.directions li', '.recipe-directions li', '.method li', 'li.instruction', '[class*="instruction"] li', '[class*="direction"] li', 'li[class*="instruction"]'];
+function bySelectors(doc, sels, min) {
+  // specific plugin selectors first; among the generic ones take the longest list
+  let best = [];
+  for (let i = 0; i < sels.length; i++) {
+    let n; try { n = doc.querySelectorAll(sels[i]); } catch (e) { continue; }
+    const t = textsOf(n);
+    if (t.length >= min) { if (!sels[i].includes('*=')) return t; if (t.length > best.length) best = t; }
+  }
+  return best;
+}
+function byHeadings(doc) {
+  const all = Array.from(doc.body ? doc.body.querySelectorAll('*') : []);
+  const find = (re) => all.findIndex(el => /^(H[1-6]|STRONG|B|P|DIV|SPAN)$/.test(el.tagName) && el.children.length <= 1 && re.test(P.squash(el.textContent)) && P.squash(el.textContent).length < 40);
+  const collect = (i, stopRe) => {
+    if (i < 0) return [];
+    const start = all[i];
+    for (let j = i + 1; j < all.length && j < i + 400; j++) {
+      const el = all[j];
+      if (start.contains(el)) continue;
+      if ((el.tagName === 'UL' || el.tagName === 'OL') && el.querySelectorAll('li').length) return textsOf(el.querySelectorAll('li'));
+      if (/^H[1-6]$/.test(el.tagName) && stopRe && stopRe.test(P.squash(el.textContent))) break;
+    }
+    return [];
+  };
+  const ings = collect(find(/^ingredients?\s*:?$/i), /instruction|direction|method|step/i);
+  const steps = collect(find(/^(instructions?|directions?|method|steps|preparation)\s*:?$/i), null);
+  return { ings, steps };
+}
+function pageText(doc) {
+  const b = doc.body ? doc.body.cloneNode(true) : null;
+  if (!b) return '';
+  b.querySelectorAll('script,style,noscript,nav,header,footer,aside,form,iframe,svg,button,select').forEach(e => e.remove());
+  const main = b.querySelector('article, main, [role="main"]') || b;
+  return P.htmlToLines(main.innerHTML.replace(/<\/(span|a|em|i|strong|b)>/gi, '$& ')).join('\n');
+}
+function meta(doc, names) {
+  for (const n of names) {
+    const el = doc.querySelector('meta[property="' + n + '"],meta[name="' + n + '"]');
+    if (el && el.getAttribute('content')) return P.squash(el.getAttribute('content'));
+  }
+  return '';
+}
+P.parseHTML = function (html, url) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const base = url || '';
+  let r = blank(url), method = '';
+  // 1. JSON-LD
+  for (const s of doc.querySelectorAll('script[type*="ld+json" i]')) {
+    const data = safeJSON(s.textContent);
+    const rec = data && findRecipe(data);
+    if (rec) { fromSchema(rec, r, base); method = 'jsonld'; if (r.ingredients.length || r.steps.length) break; }
+  }
+  const structured = { ing: r.ingredients.length > 0, steps: r.steps.length > 0 };
+  // 2. Microdata
+  if (!r.ingredients.length && !r.steps.length) { const m = blank(url); if (microdata(doc, m, base)) { r = Object.assign(r, Object.fromEntries(Object.entries(m).filter(([k, v]) => v && (!Array.isArray(v) || v.length)))); method = 'microdata'; structured.ing = r.ingredients.length > 0; structured.steps = r.steps.length > 0; } }
+  // 3. Known recipe-plugin HTML, then headings
+  if (!r.ingredients.length) { const a = bySelectors(doc, ING_SEL, 2); if (a.length) { r.ingredients = a; method = method || 'html'; } }
+  if (!r.steps.length) { const a = cleanSteps(bySelectors(doc, STEP_SEL, 1)); if (a.length) { r.steps = a; method = method || 'html'; } }
+  if (!r.ingredients.length || !r.steps.length) {
+    const h = byHeadings(doc);
+    if (!r.ingredients.length && h.ings.length) { r.ingredients = h.ings; method = method || 'html'; }
+    if (!r.steps.length && h.steps.length) { r.steps = cleanSteps(h.steps); method = method || 'html'; }
+  }
+  // 4. Last resort: read the page as text
+  let warnings = [];
+  if (!r.ingredients.length && !r.steps.length) {
+    const t = P.parseText(pageText(doc), url);
+    r.ingredients = t.ingredients; r.steps = t.steps; if (!r.title) r.title = t.title;
+    method = 'pagetext';
+  }
+  // Page-level fallbacks
+  if (!r.title) r.title = meta(doc, ['og:title', 'twitter:title']) || P.squash((doc.querySelector('title') || {}).textContent || '');
+  if (!r.image) r.image = absUrl(meta(doc, ['og:image', 'og:image:url', 'twitter:image']), base);
+  if (!r.description) r.description = meta(doc, ['og:description', 'description']).slice(0, 400);
+  if (!r.sourceName) r.sourceName = meta(doc, ['og:site_name']);
+  if (!r.sourceName && url) { try { r.sourceName = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { } }
+  r.title = r.title.replace(/\s+[|–—-]\s+[^|–—-]{2,40}$/, '').trim();
+  if (method === 'pagetext') warnings.push('This page has no built-in recipe data, so the app read the page text. Check the lists below.');
+  if (method === 'html') warnings.push('This page has no built-in recipe data; the app found the lists from the page layout. Give them a quick look.');
+  if (!r.ingredients.length) warnings.push('No ingredients were found on this page.');
+  if (!r.steps.length) warnings.push('No steps were found on this page.');
+  // recipe data that is obviously lumped together still deserves a look
+  const lump = a => a.length <= 2 && a.some(x => x.length > 110);
+  if (lump(r.ingredients.filter(x => !/^#\s/.test(x)))) structured.ing = false;
+  if (r.steps.length === 1 && r.steps[0].length > 500) structured.steps = false;
+  r.quality = structured.ing && structured.steps ? 'good' : 'check';
+  if (method !== 'html' && method !== 'pagetext' && !(structured.ing && structured.steps) && (r.ingredients.length || r.steps.length)) warnings.unshift('Part of this recipe wasn’t in the page’s recipe data, so the app filled it in from the page. Check the lists below.');
+  r.warnings = warnings;
+  r.method = method || 'none';
+  return r;
+};
+
+/* ---------- entry point for anything pasted ---------- */
+P.MARK = 'RECIPE-WAREHOUSE';
+P.parseImport = function (raw) {
+  raw = String(raw || '').replace(/^﻿/, '');
+  let url = '', body = raw;
+  const t = raw.trimStart();
+  if (t.startsWith(P.MARK)) {
+    const rest = t.slice(P.MARK.length).replace(/^[^\n]*\n?/, '');
+    const nl = rest.split('\n');
+    const urls = [];
+    while (nl.length && /^\s*https?:\/\/\S+\s*$/i.test(nl[0])) urls.push(nl.shift().trim());
+    while (nl.length && !nl[0].trim()) nl.shift();
+    url = urls[0] || '';
+    body = nl.join('\n');
+  }
+  const trimmed = body.trim();
+  if (!trimmed) {
+    return { error: url ? 'The page came back empty. The site may block saving. Open the recipe, copy the text, and use “Paste recipe text”.' : 'There was nothing to read. Copy a recipe first.' };
+  }
+  if (/^https?:\/\/\S+$/i.test(trimmed) && !url) {
+    return { error: 'That is only a link. To save a link, use the “Save to Recipe Warehouse” button in the Share menu, which reads the page for you.', link: trimmed };
+  }
+  const looksHtml = /<(html|head|body|script|div|p|meta|title)\b/i.test(trimmed.slice(0, 50000));
+  const r = looksHtml ? P.parseHTML(trimmed, url) : P.parseText(trimmed, url);
+  if (url && !r.sourceUrl) r.sourceUrl = url;
+  if (!r.title) r.title = 'Untitled recipe';
+  return r;
+};
+
+/* ---------- pantry matching ---------- */
+const FILLER = new Set(('fresh freshly large small medium extra virgin chopped diced minced sliced thinly thickly finely roughly coarsely grated shredded crushed ground whole halved quartered peeled seeded cored trimmed cubed packed softened melted cold warm hot room temperature divided optional plus more for serving garnish to taste about of the a an and or into inch inches pieces piece cup cups c tbsp tbsps tablespoon tablespoons tsp tsps teaspoon teaspoons oz ounce ounces lb lbs pound pounds g gram grams kg ml l liter liters litre litres clove cloves can cans tin tins jar jars pinch pinches dash dashes bunch bunches stick sticks slice slices sprig sprigs stalk stalks head heads package packages pkg packet packets quart quarts pint pints handful handfuls scoop scoops bag bags box boxes container containers low sodium reduced fat unsalted salted boneless skinless raw cooked uncooked dried dry ripe organic store bought homemade good quality favorite your any such as like approximately approx roughly about').split(' '));
+function sing(w) { if (w.length > 4 && /ies$/.test(w)) return w.slice(0, -3) + 'y'; if (w.length > 4 && /(oes|ches|shes|sses|xes)$/.test(w)) return w.slice(0, -2); if (w.length > 3 && /s$/.test(w) && !/ss$/.test(w)) return w.slice(0, -1); return w; }
+P.ingredientCore = function (line) {
+  let s = String(line || '').toLowerCase();
+  if (/^#\s/.test(s)) return '';
+  s = s.replace(/\([^)]*\)/g, ' ').split(/,|;|\bfor\b|\bto taste\b/)[0];
+  const m = s.match(QTY_RE); if (m) s = s.slice(m[0].length);
+  s = s.replace(/[\d½⅓⅔¼¾⅛⅜⅝⅞\/.\-–]+/g, ' ').replace(/[^a-zà-ÿ\s']/g, ' ');
+  const words = s.split(/\s+/).filter(w => w && !FILLER.has(w)).map(sing);
+  return words.join(' ').trim();
+};
+P.normItem = s => String(s || '').toLowerCase().replace(/[^a-zà-ÿ\s']/g, ' ').split(/\s+/).filter(Boolean).map(sing).join(' ');
+P.itemMatches = function (item, core) {
+  if (!item || !core) return false;
+  const c = ' ' + core + ' ', i = ' ' + item + ' ';
+  if (c.includes(i)) return true;
+  if (core.length >= 3 && i.includes(c)) return true;
+  return false;
+};
+P.BASICS = ['salt', 'pepper', 'black pepper', 'water', 'oil', 'olive oil', 'vegetable oil', 'canola oil', 'cooking spray', 'ice', 'kosher salt', 'sea salt'];
+P.TOOLS = [
+  ['Oven', /\b(oven|bake|baked|baking|roast|roasted|broil|preheat)\b/i],
+  ['Microwave', /\bmicrowave/i],
+  ['Air fryer', /\bair[\s-]?fry/i],
+  ['Slow cooker', /\b(slow cooker|crock[\s-]?pot)\b/i],
+  ['Instant Pot / pressure cooker', /\b(instant pot|pressure cook)/i],
+  ['Blender', /\bblend(er|ed| until| on)\b/i],
+  ['Food processor', /\bfood processor\b/i],
+  ['Stand mixer', /\b(stand mixer|paddle attachment|dough hook|whisk attachment)\b/i],
+  ['Hand mixer', /\b(hand mixer|electric mixer|electric beaters?)\b/i],
+  ['Grill', /\b(grill|grilled|grilling|barbecue|bbq)\b(?! pan)/i],
+  ['Dutch oven', /\bdutch oven\b/i],
+  ['Cast iron skillet', /\bcast[\s-]?iron\b/i],
+  ['Wok', /\bwok\b/i],
+  ['Rice cooker', /\brice cooker\b/i],
+  ['Waffle iron', /\bwaffle (iron|maker)\b/i],
+  ['Deep fryer', /\bdeep[\s-]?fr(y|yer|ied)\b/i]
+];
+P.toolsNeeded = function (rec) {
+  const txt = (rec.steps || []).join(' \n ') + ' ' + (rec.title || '');
+  return P.TOOLS.filter(([, re]) => re.test(txt)).map(([n]) => n);
+};
+P.matchRecipe = function (rec, have, opts) {
+  opts = opts || {};
+  const items = have.map(P.normItem).filter(Boolean);
+  const basics = opts.assumeBasics ? P.BASICS.map(P.normItem) : [];
+  const ings = (rec.ingredients || []).filter(l => !/^#\s/.test(l));
+  let total = 0, got = 0, used = 0; const missing = [];
+  for (const l of ings) {
+    const core = P.ingredientCore(l);
+    if (!core) continue;
+    const isBasic = basics.some(b => P.itemMatches(b, core) && core.split(' ').length <= 3);
+    const hit = items.some(it => P.itemMatches(it, core));
+    if (isBasic && !hit) continue;
+    total++;
+    if (hit) { got++; used++; } else missing.push(l);
+  }
+  const needTools = P.toolsNeeded(rec);
+  const lackTools = opts.tools ? needTools.filter(t => !opts.tools.includes(t)) : [];
+  return { total, got, used, missing, score: total ? got / total : 0, needTools, lackTools };
+};
+
+global.RWParse = P;
+})(typeof window !== 'undefined' ? window : globalThis);
+/*PARSER-END*/
+</script>
+
+<script>
+{
+'use strict';
+const P = window.RWParse;
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const view = $('#view');
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const ICON = {
+  pot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 11h20M9 7c0-1 1-1.5 1-3M14 7c0-1 1-1.5 1-3"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  paste: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>',
+  text: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M4 10h16M4 14h10M4 18h7"/></svg>',
+  pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14h6M9 17h4"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  cook: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 11h20"/></svg>'
+};
+
+/* ================= storage (IndexedDB) ================= */
+const DB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('recipe-warehouse', 1);
+      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('recipes')) d.createObjectStore('recipes', { keyPath: 'id' }); if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta'); };
+      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  tx(store, mode, fn) {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction(store, mode); const s = t.objectStore(store); const out = fn(s);
+      t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  },
+  all() { return this.tx('recipes', 'readonly', s => s.getAll()); },
+  put(r) { return this.tx('recipes', 'readwrite', s => s.put(r)); },
+  del(id) { return this.tx('recipes', 'readwrite', s => s.delete(id)); },
+  getMeta(k) { return this.tx('meta', 'readonly', s => s.get(k)); },
+  setMeta(k, v) { return this.tx('meta', 'readwrite', s => s.put(v, k)); }
+};
+let recipes = [];
+let settings = { pending: 0, lastBackup: null, askBackup: true, pantry: [], tools: ['Oven', 'Microwave'], assumeBasics: true, toolsSet: false, everImported: false };
+async function loadAll() {
+  await DB.open();
+  recipes = (await DB.all()) || [];
+  const s = await DB.getMeta('settings');
+  if (s) settings = Object.assign(settings, s);
+}
+const saveSettings = () => DB.setMeta('settings', settings).catch(() => { });
+async function saveRecipe(r, isNew) {
+  r.updatedAt = Date.now();
+  if (!r.createdAt) r.createdAt = r.updatedAt;
+  await DB.put(r);
+  const i = recipes.findIndex(x => x.id === r.id);
+  if (i >= 0) recipes[i] = r; else recipes.push(r);
+  settings.pending = (settings.pending || 0) + 1;
+  if (isNew) settings.everImported = true;
+  await saveSettings();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
+}
+async function deleteRecipe(id) {
+  await DB.del(id);
+  recipes = recipes.filter(r => r.id !== id);
+  settings.pending = (settings.pending || 0) + 1;
+  await saveSettings();
+}
+const newId = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* ================= UI helpers ================= */
+function toast(msg, ms) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), ms || 2600);
+}
+function sheet(html, onMount) {
+  const s = document.createElement('div'); s.className = 'scrim';
+  s.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>';
+  s.addEventListener('click', e => { if (e.target === s) s.remove(); });
+  document.body.appendChild(s);
+  const close = () => s.remove();
+  if (onMount) onMount(s.firstChild, close);
+  return close;
+}
+function confirmSheet(title, body, okLabel, danger) {
+  return new Promise(res => {
+    sheet('<h2>' + esc(title) + '</h2><p class="muted">' + esc(body) + '</p><button class="btn ' + (danger ? 'danger' : 'primary') + '" data-ok>' + esc(okLabel) + '</button><button class="btn ghost" data-no>Cancel</button>', (el, close) => {
+      el.querySelector('[data-ok]').onclick = () => { close(); res(true); };
+      el.querySelector('[data-no]').onclick = () => { close(); res(false); };
+    });
+  });
+}
+function setTop(title, opts) {
+  opts = opts || {};
+  $('#topTitle').textContent = title;
+  $('#backBtn').classList.toggle('hidden', !opts.back);
+  $('#topActions').innerHTML = opts.actions || '';
+}
+$('#backBtn').onclick = () => { if (history.length > 1) history.back(); else location.hash = '#/'; };
+function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
+function metaLine(r) {
+  const t = r.totalTime || ((r.prepTime || 0) + (r.cookTime || 0)) || null;
+  return [t ? P.fmtMinutes(t) : '', r.servings ? 'Serves ' + r.servings : '', (r.tags || []).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
+}
+function photoHTML(r, cls) {
+  const ph = '<div class="thumb">' + ICON.pot + '</div>';
+  if (r.image) return '<img class="' + cls + '" src="' + esc(r.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="' + (cls === 'hero' ? 'remove' : 'thumb') + '">';
+  return cls === 'hero' ? '' : ph;
+}
+// Photos that can't load (offline, moved or blocked) fall back quietly.
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.dataset.fallback) return;
+  if (img.dataset.fallback === 'remove') img.remove();
+  else { const d = document.createElement('div'); d.className = 'thumb'; d.innerHTML = ICON.pot; img.replaceWith(d); }
+}, true);
+function autoGrow(t) { t.style.height = 'auto'; t.style.height = Math.max(46, t.scrollHeight + 2) + 'px'; }
+
+/* ================= router ================= */
+let current = null;
+function route() {
+  const h = location.hash || '#/';
+  const parts = h.replace(/^#\/?/, '').split('/');
+  document.body.classList.remove('cooking');
+  $$('#tabs a').forEach(a => a.classList.remove('on'));
+  const tab = { '': 'lib', recipe: 'lib', edit: 'lib', add: 'add', review: 'add', pantry: 'pantry', settings: 'settings' }[parts[0]] || 'lib';
+  const ta = $('#tabs a[data-tab="' + tab + '"]'); if (ta) ta.classList.add('on');
+  window.scrollTo(0, 0);
+  if (parts[0] === 'recipe' && parts[1]) return renderRecipe(parts[1]);
+  if (parts[0] === 'edit' && parts[1]) return renderEditor(recipes.find(r => r.id === parts[1]), false);
+  if (parts[0] === 'add') return renderAdd();
+  if (parts[0] === 'review') return draft ? renderEditor(draft, true) : (location.hash = '#/add');
+  if (parts[0] === 'pantry') return renderPantry();
+  if (parts[0] === 'settings') return renderSettings();
+  return renderLibrary();
+}
+window.addEventListener('hashchange', route);
+
+/* ================= library ================= */
+let libQuery = '', libTag = '', libSort = 'new';
+function renderLibrary() {
+  setTop('Recipe Warehouse');
+  const tags = {};
+  recipes.forEach(r => (r.tags || []).forEach(t => tags[t] = (tags[t] || 0) + 1));
+  const tagList = Object.keys(tags).sort((a, b) => tags[b] - tags[a] || a.localeCompare(b));
+  let html = '';
+  if (!isStandalone && isIOS) html += '<div class="banner">' + ICON.share.replace('<svg', '<svg style="width:22px;height:22px;flex:none"') + '<div>Install it: tap <b>•••</b> next to the address bar, then <b>Share</b>, then <b>Add to Home Screen</b>. Keep <b>Open as Web App</b> on and tap <b>Add</b>. From then on, use the new icon.</div></div>';
+  if (settings.pending > 0 && recipes.length) html += '<div class="banner"><div class="grow"><b>' + settings.pending + ' change' + (settings.pending === 1 ? '' : 's') + '</b> not backed up to iCloud yet.</div><button class="btn primary" id="bkNow" style="min-height:40px">Back up</button></div>';
+  if (!recipes.length) {
+    html += '<div class="empty"><svg class="box" viewBox="0 0 160 120" aria-hidden="true"><rect x="22" y="44" width="116" height="66" rx="10" fill="#E9DBC2"/><rect x="34" y="18" width="78" height="56" rx="6" fill="#FFFBF2" stroke="#D9C6A6" stroke-width="2" transform="rotate(-6 73 46)"/><rect x="50" y="12" width="78" height="56" rx="6" fill="#FFFBF2" stroke="#D9C6A6" stroke-width="2" transform="rotate(5 89 40)"/><path d="M62 30h44M62 40h36M62 50h40" stroke="#C9B595" stroke-width="3" stroke-linecap="round" transform="rotate(5 89 40)"/><rect x="22" y="58" width="116" height="52" rx="10" fill="#B4532A"/><rect x="62" y="70" width="36" height="8" rx="4" fill="#F4ECDD" opacity=".8"/></svg><h2>Your recipe box is empty</h2><p class="muted">Save a recipe from a link, a caption, a screenshot’s text or a PDF.</p><a class="btn primary" href="#/add">Add your first recipe</a></div>';
+    view.innerHTML = html; bindBackup(); return;
+  }
+  html += '<label class="search">' + ICON.search + '<input class="inp" id="q" type="search" placeholder="Search recipes, ingredients, tags" value="' + esc(libQuery) + '" autocomplete="off"></label>';
+  html += '<div class="chips" id="tagchips"><button class="chip ' + (!libTag ? 'on' : '') + '" data-tag="">All</button>' + tagList.map(t => '<button class="chip ' + (libTag === t ? 'on' : '') + '" data-tag="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>';
+  html += '<div class="row" style="justify-content:space-between"><div class="count" id="count"></div><select class="inp" id="sort" style="width:auto;min-height:36px;padding:4px 10px;font-size:14px"><option value="new">Newest</option><option value="az">A–Z</option><option value="old">Oldest</option></select></div>';
+  html += '<div class="rlist" id="rlist"></div>';
+  view.innerHTML = html;
+  $('#sort').value = libSort;
+  bindBackup();
+  const draw = () => {
+    const q = libQuery.trim().toLowerCase();
+    let list = recipes.filter(r => (!libTag || (r.tags || []).includes(libTag)) && (!q || [r.title, (r.tags || []).join(' '), (r.ingredients || []).join(' '), r.sourceName, r.notes].join(' ').toLowerCase().includes(q)));
+    list.sort(libSort === 'az' ? (a, b) => a.title.localeCompare(b.title) : libSort === 'old' ? (a, b) => a.createdAt - b.createdAt : (a, b) => b.createdAt - a.createdAt);
+    $('#count').textContent = list.length + ' recipe' + (list.length === 1 ? '' : 's');
+    $('#rlist').innerHTML = list.length ? list.map(r => '<a class="card ritem" href="#/recipe/' + esc(r.id) + '">' + photoHTML(r, 'thumb') + '<div class="grow"><h3>' + esc(r.title) + '</h3><div class="meta">' + esc(metaLine(r) || host(r.sourceUrl) || 'Saved recipe') + '</div></div></a>').join('') : '<p class="muted">No recipes match.</p>';
+  };
+  draw();
+  $('#q').addEventListener('input', e => { libQuery = e.target.value; draw(); });
+  $('#sort').addEventListener('change', e => { libSort = e.target.value; draw(); });
+  $('#tagchips').addEventListener('click', e => { const b = e.target.closest('[data-tag]'); if (!b) return; libTag = b.dataset.tag; $$('#tagchips .chip').forEach(c => c.classList.toggle('on', c === b)); draw(); });
+}
+function bindBackup() { const b = $('#bkNow'); if (b) b.onclick = () => backupNow(); }
+
+/* ================= recipe view ================= */
+let scaleState = {};
+function renderRecipe(id) {
+  const r = recipes.find(x => x.id === id);
+  if (!r) { view.innerHTML = '<p class="muted">This recipe was not found.</p>'; setTop('Not found', { back: true }); return; }
+  setTop('', { back: true, actions: '<button class="iconbtn" id="shareTop" aria-label="Share">' + ICON.share + '</button>' });
+  const st = scaleState[id] || (scaleState[id] = { servings: r.servings || null, mult: 1 });
+  const factor = () => r.servings ? (st.servings / r.servings) : st.mult;
+  const times = [r.prepTime ? 'Prep ' + P.fmtMinutes(r.prepTime) : '', r.cookTime ? 'Cook ' + P.fmtMinutes(r.cookTime) : '', r.totalTime ? 'Total ' + P.fmtMinutes(r.totalTime) : ''].filter(Boolean);
+  let html = '';
+  if (r.image) html += photoHTML(r, 'hero');
+  html += '<h1 class="rtitle">' + esc(r.title) + '</h1>';
+  if (r.sourceUrl) html += '<div class="src muted">From <a href="' + esc(r.sourceUrl) + '" target="_blank" rel="noopener">' + esc(r.sourceName || host(r.sourceUrl)) + '</a></div>';
+  html += '<div class="pills">' + times.map(t => '<span class="pill">' + esc(t) + '</span>').join('') + (r.yieldText && !r.servings ? '<span class="pill">' + esc(r.yieldText) + '</span>' : '') + (r.tags || []).map(t => '<span class="pill">' + esc(t) + '</span>').join('') + '</div>';
+  if (r.description) html += '<p class="muted" style="margin:0 0 6px">' + esc(r.description) + '</p>';
+  html += '<div class="sec"><h2>Ingredients</h2><div class="scaler"><button id="sMinus" aria-label="Fewer">−</button><span id="sLabel"></span><button id="sPlus" aria-label="More">+</button></div></div><ul class="ings" id="ings"></ul>';
+  html += '<div class="sec"><h2>Steps</h2></div><ol class="steps" id="steps">' + (r.steps || []).map((s, i) => /^#\s/.test(s) ? '<li class="h">' + esc(s.slice(2)) + '</li>' : '<li data-i="' + i + '">' + esc(s) + '</li>').join('') + '</ol>';
+  if (!(r.steps || []).length) html += '<p class="muted">No steps saved. Tap Edit to add them.</p>';
+  if (r.notes) html += '<div class="sec"><h2>Notes</h2></div><div class="notes">' + esc(r.notes) + '</div>';
+  html += '<div class="actions"><button class="btn primary" id="cookBtn">' + ICON.cook + 'Cook</button><button class="btn" id="shareBtn">' + ICON.share + 'Send</button><a class="btn" href="#/edit/' + esc(r.id) + '">' + ICON.pen + 'Edit</a></div>';
+  html += '<button class="btn ghost danger block" id="delBtn">' + ICON.trash + 'Delete recipe</button>';
+  view.innerHTML = html;
+  const checked = new Set();
+  const drawIngs = () => {
+    const f = factor();
+    $('#sLabel').textContent = r.servings ? st.servings + ' serving' + (st.servings === 1 ? '' : 's') : (st.mult === 1 ? 'Original' : P.fmtNum(st.mult) + '×');
+    $('#ings').innerHTML = (r.ingredients || []).map((l, i) => /^#\s/.test(l) ? '<li class="h">' + esc(l.slice(2)) + '</li>' : '<li data-i="' + i + '" class="' + (checked.has(i) ? 'done' : '') + '"><span class="box"></span><span>' + esc(P.scaleLine(l, f)) + '</span></li>').join('') || '<li class="muted">No ingredients saved.</li>';
+  };
+  drawIngs();
+  const MULTS = [0.5, 1, 1.5, 2, 3, 4];
+  $('#sMinus').onclick = () => { if (r.servings) st.servings = Math.max(1, st.servings - 1); else st.mult = MULTS[Math.max(0, MULTS.indexOf(st.mult) - 1)]; drawIngs(); };
+  $('#sPlus').onclick = () => { if (r.servings) st.servings = Math.min(99, st.servings + 1); else st.mult = MULTS[Math.min(MULTS.length - 1, MULTS.indexOf(st.mult) + 1)]; drawIngs(); };
+  $('#ings').onclick = e => { const li = e.target.closest('li[data-i]'); if (!li) return; const i = +li.dataset.i; checked.has(i) ? checked.delete(i) : checked.add(i); li.classList.toggle('done'); };
+  $('#steps').onclick = e => { const li = e.target.closest('li[data-i]'); if (li) li.classList.toggle('done'); };
+  $('#cookBtn').onclick = () => cookMode(r, factor());
+  $('#shareBtn').onclick = $('#shareTop').onclick = () => shareSheet(r, factor());
+  $('#delBtn').onclick = async () => { if (await confirmSheet('Delete this recipe?', '“' + r.title + '” will be removed from this phone. Your last iCloud backup still has it.', 'Delete', true)) { await deleteRecipe(r.id); toast('Recipe deleted'); location.hash = '#/'; } };
+}
+
+/* ================= cook mode ================= */
+let wakeLock = null;
+async function cookMode(r, f) {
+  const steps = (r.steps || []).filter(s => !/^#\s/.test(s));
+  if (!steps.length) { toast('This recipe has no steps yet.'); return; }
+  let i = 0;
+  document.body.classList.add('cooking');
+  const el = document.createElement('div'); el.className = 'cook'; document.body.appendChild(el);
+  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { wakeLock = null; }
+  const draw = () => {
+    el.innerHTML = '<div class="ctop"><button class="iconbtn" data-x aria-label="Close">' + ICON.x + '</button><div class="grow">' + esc(r.title) + '</div><button class="btn" data-ing style="min-height:40px;padding:0 12px">Ingredients</button></div><div class="prog"><i style="width:' + ((i + 1) / steps.length * 100) + '%"></i></div>' +
+      '<div class="cbody"><div class="cnum">Step ' + (i + 1) + ' of ' + steps.length + '</div><div class="ctext">' + esc(steps[i]) + '</div></div>' +
+      '<div class="cnav"><button class="btn" data-prev ' + (i === 0 ? 'disabled style="opacity:.4"' : '') + '>Back</button><button class="btn primary" data-next>' + (i === steps.length - 1 ? 'Done' : 'Next step') + '</button></div>';
+  };
+  const close = () => { el.remove(); document.body.classList.remove('cooking'); if (wakeLock) { wakeLock.release().catch(() => { }); wakeLock = null; } document.removeEventListener('visibilitychange', relock); };
+  const relock = async () => { if (document.visibilityState === 'visible' && el.isConnected && 'wakeLock' in navigator) { try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { } } };
+  document.addEventListener('visibilitychange', relock);
+  el.onclick = e => {
+    if (e.target.closest('[data-x]')) return close();
+    if (e.target.closest('[data-prev]') && i > 0) { i--; draw(); }
+    else if (e.target.closest('[data-next]')) { if (i < steps.length - 1) { i++; draw(); } else close(); }
+    else if (e.target.closest('[data-ing]')) sheet('<h2>Ingredients</h2><ul class="ings">' + (r.ingredients || []).map(l => /^#\s/.test(l) ? '<li class="h">' + esc(l.slice(2)) + '</li>' : '<li>' + esc(P.scaleLine(l, f)) + '</li>').join('') + '</ul><button class="btn" data-c>Close</button>', (s, c) => { s.querySelector('[data-c]').onclick = c; });
+  };
+  let sx = null;
+  el.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+  el.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 60) { if (dx < 0 && i < steps.length - 1) i++; else if (dx > 0 && i > 0) i--; draw(); } });
+  draw();
+}
+
+/* ================= add / import ================= */
+let draft = null;
+function renderAdd() {
+  setTop('Add a recipe');
+  let html = '<div class="stack">';
+  html += '<button class="bigadd hero2" id="pasteImport"><span class="ic">' + ICON.paste + '</span><span><b>Paste from Save button</b><small>After using “Save to Recipe Warehouse” in the Share menu</small></span></button>';
+  html += '<button class="bigadd" id="pasteText"><span class="ic">' + ICON.text + '</span><span><b>Paste recipe text</b><small>A caption, a note, a message, or text copied from a screenshot</small></span></button>';
+  html += '<button class="bigadd" id="pdfBtn"><span class="ic">' + ICON.pdf + '</span><span><b>Open a PDF</b><small>Recipe PDFs from Files or downloads</small></span></button>';
+  html += '<button class="bigadd" id="handBtn"><span class="ic">' + ICON.pen + '</span><span><b>Write one by hand</b><small>Family recipes, your own creations</small></span></button>';
+  html += '<input type="file" id="pdfIn" accept="application/pdf,.pdf" class="hidden">';
+  html += '</div>';
+  html += '<details class="help" style="margin-top:18px"><summary>Saving from a screenshot</summary><ol class="steplist"><li>Open the screenshot in Photos.</li><li>Press and hold on the recipe text until it highlights, then drag to select all of it and tap <b>Copy</b>.</li><li>Come back here and tap <b>Paste recipe text</b>.</li></ol></details>';
+  if (!settings.everImported) html += '<details class="help"><summary>How do I save from Instagram or a website?</summary><p>Use the Share button on the recipe page and choose <b>Save to Recipe Warehouse</b>. Then open this app and tap <b>Paste from Save button</b>. If you don’t see that option, the shortcut isn’t set up yet: see <a href="#/settings">Backup &amp; help</a>.</p></details>';
+  view.innerHTML = html;
+  $('#pasteImport').onclick = pasteFromClipboard;
+  $('#pasteText').onclick = () => textSheet('');
+  $('#handBtn').onclick = () => { draft = Object.assign(P.parseText('', ''), { title: '', ingredients: [''], steps: [''], warnings: [], quality: 'manual', isNew: true }); location.hash = '#/review'; };
+  $('#pdfBtn').onclick = () => $('#pdfIn').click();
+  $('#pdfIn').onchange = e => { const f = e.target.files[0]; if (f) importPDF(f); e.target.value = ''; };
+}
+async function pasteFromClipboard() {
+  let txt = '';
+  try { txt = await navigator.clipboard.readText(); } catch (e) { txt = null; }
+  if (txt == null) { textSheet('', 'Your phone didn’t allow a direct paste. Press and hold in the box below and tap Paste.'); return; }
+  if (!txt.trim()) { toast('The clipboard is empty. Use the Save button in the Share menu first.', 3800); return; }
+  handleImport(txt);
+}
+function textSheet(prefill, note) {
+  sheet('<h2>Paste recipe text</h2>' + (note ? '<p class="muted small">' + esc(note) + '</p>' : '<p class="muted small">Paste a caption, note or copied text. The app will sort it into ingredients and steps for you to check.</p>') + '<textarea class="inp" id="pasteBox" style="min-height:220px" placeholder="Press and hold here, then tap Paste">' + esc(prefill) + '</textarea><button class="btn primary" id="pasteGo">Read recipe</button><button class="btn ghost" data-c>Cancel</button>', (el, close) => {
+    el.querySelector('[data-c]').onclick = close;
+    el.querySelector('#pasteGo').onclick = () => { const v = el.querySelector('#pasteBox').value; if (!v.trim()) { toast('Paste something first.'); return; } close(); handleImport(v); };
+  });
+}
+function handleImport(raw) {
+  let r;
+  try { r = P.parseImport(raw); } catch (e) { console.error(e); r = { error: 'Something went wrong reading that. Try “Paste recipe text” instead.' }; }
+  if (r.error) {
+    sheet('<h2>Couldn’t read a recipe</h2><p>' + esc(r.error) + '</p><button class="btn primary" data-c>OK</button>', (el, close) => { el.querySelector('[data-c]').onclick = close; });
+    return;
+  }
+  const dupe = r.sourceUrl && recipes.find(x => x.sourceUrl && x.sourceUrl.split('#')[0] === r.sourceUrl.split('#')[0]);
+  draft = Object.assign(r, { isNew: true, dupeOf: dupe ? dupe.id : null });
+  location.hash = '#/review';
+}
+async function importPDF(file) {
+  toast('Reading PDF…', 1500);
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const text = await pdfText(buf);
+    if (!text || text.replace(/\s/g, '').length < 20) {
+      sheet('<h2>This PDF is a picture</h2><p>It has no readable text (it was probably scanned or exported as an image). Take a screenshot of the page, press and hold the text in Photos to copy it, then use <b>Paste recipe text</b>.</p><button class="btn primary" data-c>OK</button>', (el, c) => { el.querySelector('[data-c]').onclick = c; });
+      return;
+    }
+    const r = P.parseText(text, '');
+    if (!r.title || r.title === 'Untitled recipe') r.title = file.name.replace(/\.pdf$/i, '');
+    draft = Object.assign(r, { isNew: true });
+    location.hash = '#/review';
+  } catch (e) {
+    console.error(e);
+    sheet('<h2>Couldn’t open this PDF</h2><p>It may be protected. Open it, select the recipe text, copy it, and use <b>Paste recipe text</b>.</p><button class="btn primary" data-c>OK</button>', (el, c) => { el.querySelector('[data-c]').onclick = c; });
+  }
+}
+
+/* PDF text via a bundled copy of pdf.js (works offline once loaded). */
+let pdfjsLib = null;
+async function pdfText(u8) {
+  if (!pdfjsLib) {
+    pdfjsLib = await import('./pdf.min.js');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.js', location.href).href;
+  }
+  const pdf = await pdfjsLib.getDocument({ data: u8, isEvalSupported: false }).promise;
+  let out = '';
+  for (let p = 1; p <= Math.min(pdf.numPages, 30); p++) {
+    const page = await pdf.getPage(p);
+    const tc = await page.getTextContent();
+    let lastY = null;
+    for (const it of tc.items) {
+      if (!('str' in it)) continue;
+      const y = it.transform ? Math.round(it.transform[5]) : null;
+      if (lastY !== null && y !== null && Math.abs(y - lastY) > 2 && !out.endsWith('\n')) out += '\n';
+      out += it.str;
+      if (it.hasEOL) out += '\n';
+      lastY = y;
+    }
+    out += '\n';
+  }
+  const letters = (out.match(/[A-Za-zÀ-ÿ]/g) || []).length;
+  if (letters < 20 || letters / Math.max(1, out.replace(/\s/g, '').length) < 0.5) return '';
+  return out;
+}
+
+/* ================= editor / review ================= */
+function renderEditor(r, isReview) {
+  if (!r) { location.hash = '#/'; return; }
+  const work = JSON.parse(JSON.stringify(r));
+  work.ingredients = (work.ingredients && work.ingredients.length) ? work.ingredients : [''];
+  work.steps = (work.steps && work.steps.length) ? work.steps : [''];
+  work.tags = work.tags || [];
+  setTop(isReview ? 'Check & save' : 'Edit recipe', { back: true });
+  let html = '';
+  if (isReview && work.quality !== 'manual') {
+    if (work.quality === 'good') html += '<div class="quality q-good"><b>Looks complete.</b> Found ' + work.ingredients.filter(x => !/^#\s/.test(x)).length + ' ingredients and ' + work.steps.filter(x => !/^#\s/.test(x)).length + ' steps. Give it a glance and tap Save.</div>';
+    else html += '<div class="quality q-check"><b>Please check this one.</b> ' + esc((work.warnings || []).join(' ')) + ' Use the arrow buttons to move a line between Ingredients and Steps.</div>';
+    if (work.dupeOf) html += '<div class="quality q-check">You already saved a recipe from this link. <a href="#/recipe/' + esc(work.dupeOf) + '">Open it</a> or save this as a new copy.</div>';
+  }
+  html += '<label class="field"><span>Title</span><input class="inp" id="eTitle" value="' + esc(work.title) + '" placeholder="Recipe name"></label>';
+  html += '<div class="field"><span>Photo</span><div class="photoedit"><div id="ePhoto"></div><div class="stack" style="flex:1"><button class="btn" id="ePhotoPick" style="width:100%">Choose photo</button><button class="btn ghost" id="ePhotoDel" style="width:100%">Remove photo</button></div></div><input type="file" id="ePhotoIn" accept="image/*" class="hidden"></div>';
+  html += '<div class="two"><label class="field"><span>Servings</span><input class="inp" id="eServ" inputmode="numeric" value="' + esc(work.servings || '') + '" placeholder="e.g. 4"></label><label class="field"><span>Total time (minutes)</span><input class="inp" id="eTime" inputmode="numeric" value="' + esc(work.totalTime || ((work.prepTime || 0) + (work.cookTime || 0)) || '') + '" placeholder="e.g. 45"></label></div>';
+  html += '<div class="field"><span>Tags</span><div class="tagbox" id="eTags"></div></div>';
+  html += '<div class="sec"><h2>Ingredients</h2></div><div class="lines" id="eIngs"></div><div class="row" style="margin-top:8px"><button class="btn" data-add="ing">+ Ingredient</button><button class="btn ghost" data-addh="ing">+ Section heading</button></div>';
+  html += '<div class="sec"><h2>Steps</h2></div><div class="lines" id="eSteps"></div><div class="row" style="margin-top:8px"><button class="btn" data-add="step">+ Step</button><button class="btn ghost" data-addh="step">+ Section heading</button></div>';
+  html += '<label class="field" style="margin-top:20px"><span>Notes</span><textarea class="inp" id="eNotes" placeholder="Swaps, tips, who loved it…">' + esc(work.notes || '') + '</textarea></label>';
+  html += '<label class="field"><span>Original link</span><input class="inp" id="eUrl" type="url" value="' + esc(work.sourceUrl || '') + '" placeholder="https://"></label>';
+  html += '<button class="btn primary block" id="eSave" style="min-height:52px;font-size:17px">' + (isReview ? 'Save recipe' : 'Save changes') + '</button>';
+  if (isReview) html += '<button class="btn ghost block" id="eCancel" style="margin-top:8px">Discard</button>';
+  view.innerHTML = html;
+
+  const drawPhoto = () => { $('#ePhoto').innerHTML = photoHTML(work, 'thumb'); };
+  drawPhoto();
+  $('#ePhotoPick').onclick = () => $('#ePhotoIn').click();
+  $('#ePhotoDel').onclick = () => { work.image = ''; drawPhoto(); };
+  $('#ePhotoIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { work.image = await shrinkImage(f, 1200); drawPhoto(); } catch (err) { toast('Couldn’t use that photo.'); } e.target.value = ''; };
+
+  const drawTags = () => {
+    $('#eTags').innerHTML = work.tags.map((t, i) => '<span class="chip">' + esc(t) + '<button aria-label="Remove tag" data-rt="' + i + '">×</button></span>').join('') + '<input id="eTagIn" placeholder="Add tag, e.g. dinner" enterkeyhint="done">';
+    const inp = $('#eTagIn');
+    const commit = () => { const v = inp.value.replace(/,/g, ' ').trim().toLowerCase(); if (v && !work.tags.includes(v)) work.tags.push(v); inp.value = ''; drawTags(); $('#eTagIn').focus(); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commit(); } });
+    inp.addEventListener('blur', () => { if (inp.value.trim()) { const v = inp.value.trim().toLowerCase(); if (!work.tags.includes(v)) work.tags.push(v); inp.value = ''; drawTags(); } });
+  };
+  drawTags();
+  $('#eTags').addEventListener('click', e => { const b = e.target.closest('[data-rt]'); if (b) { work.tags.splice(+b.dataset.rt, 1); drawTags(); } });
+
+  const lists = { ing: work.ingredients, step: work.steps };
+  const box = { ing: $('#eIngs'), step: $('#eSteps') };
+  const drawList = k => {
+    box[k].innerHTML = lists[k].map((l, i) => {
+      const hd = /^#\s/.test(l);
+      return '<div class="line' + (hd ? ' hd' : '') + '" data-k="' + k + '" data-i="' + i + '"><textarea rows="1" aria-label="' + (k === 'ing' ? 'Ingredient' : 'Step') + '">' + esc(hd ? l.slice(2) : l) + '</textarea>' +
+        '<button class="lbtn" data-mv title="' + (k === 'ing' ? 'Move to Steps' : 'Move to Ingredients') + '" aria-label="' + (k === 'ing' ? 'Move to Steps' : 'Move to Ingredients') + '">' + (k === 'ing' ? ICON.down : ICON.up) + '</button>' +
+        '<button class="lbtn" data-rm aria-label="Delete line">' + ICON.x + '</button></div>';
+    }).join('');
+    $$('textarea', box[k]).forEach(autoGrow);
+  };
+  const sync = k => { $$('.line', box[k]).forEach(row => { const i = +row.dataset.i; const v = row.querySelector('textarea').value; lists[k][i] = row.classList.contains('hd') ? '# ' + v : v; }); };
+  drawList('ing'); drawList('step');
+  ['ing', 'step'].forEach(k => {
+    box[k].addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') autoGrow(e.target); });
+    box[k].addEventListener('click', e => {
+      const row = e.target.closest('.line'); if (!row) return;
+      const i = +row.dataset.i;
+      if (e.target.closest('[data-rm]')) { sync(k); lists[k].splice(i, 1); drawList(k); }
+      else if (e.target.closest('[data-mv]')) {
+        sync('ing'); sync('step');
+        const [item] = lists[k].splice(i, 1);
+        if (k === 'ing') lists.step.unshift(item); else lists.ing.push(item);
+        drawList('ing'); drawList('step');
+        toast(k === 'ing' ? 'Moved to the top of Steps' : 'Moved to the end of Ingredients', 1600);
+      }
+    });
+  });
+  $$('[data-add]').forEach(b => b.onclick = () => { const k = b.dataset.add === 'ing' ? 'ing' : 'step'; sync(k); lists[k].push(''); drawList(k); const t = $$('textarea', box[k]).pop(); if (t) t.focus(); });
+  $$('[data-addh]').forEach(b => b.onclick = () => { const k = b.dataset.addh === 'ing' ? 'ing' : 'step'; sync(k); lists[k].push('# '); drawList(k); const t = $$('textarea', box[k]).pop(); if (t) t.focus(); });
+
+  $('#eSave').onclick = async () => {
+    sync('ing'); sync('step');
+    const title = $('#eTitle').value.trim();
+    if (!title) { toast('Give the recipe a title.'); $('#eTitle').focus(); return; }
+    const tagLeft = $('#eTagIn') && $('#eTagIn').value.trim().toLowerCase();
+    if (tagLeft && !work.tags.includes(tagLeft)) work.tags.push(tagLeft);
+    const serv = parseInt($('#eServ').value, 10);
+    const time = parseInt($('#eTime').value, 10);
+    const clean = a => a.map(x => x.replace(/\s+/g, ' ').trim()).filter(x => x && x !== '#');
+    const rec = {
+      id: work.id || newId(), title, image: work.image || '', sourceUrl: $('#eUrl').value.trim(), sourceName: work.sourceName || host($('#eUrl').value.trim()),
+      description: work.description || '', servings: serv > 0 ? serv : null, yieldText: work.yieldText || '',
+      prepTime: work.prepTime || null, cookTime: work.cookTime || null, totalTime: time > 0 ? time : null,
+      ingredients: clean(lists.ing), steps: clean(lists.step), notes: $('#eNotes').value.trim(), tags: work.tags.slice(0, 12), createdAt: work.createdAt || null
+    };
+    if (rec.servings !== (r.servings || null)) delete scaleState[rec.id];
+    try { await saveRecipe(rec, isReview); } catch (e) { console.error(e); toast('Couldn’t save. Is your phone storage full?', 4000); return; }
+    if (isReview) draft = null;
+    location.hash = '#/recipe/' + rec.id;
+    if (settings.askBackup) setTimeout(() => backupPrompt(isReview ? 'Recipe saved!' : 'Changes saved!'), 250);
+    else toast('Saved');
+  };
+  if (isReview) $('#eCancel').onclick = async () => { if (await confirmSheet('Discard this recipe?', 'It won’t be saved.', 'Discard', true)) { draft = null; location.hash = '#/add'; } };
+}
+function shrinkImage(file, max) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => { const s = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.82)); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
+    img.src = url;
+  });
+}
+
+/* ================= sharing ================= */
+function shareSheet(r, f) {
+  sheet('<h2>Send “' + esc(r.title) + '”</h2><p class="muted small">Works in Messages, WhatsApp, email and more. The other person doesn’t need the app.</p>' +
+    '<button class="btn primary" data-s="img">Recipe card (picture)</button><button class="btn" data-s="pdf">PDF</button><button class="btn" data-s="txt">Plain text</button><button class="btn ghost" data-c>Cancel</button>', (el, close) => {
+      el.querySelector('[data-c]').onclick = close;
+      el.querySelectorAll('[data-s]').forEach(b => b.onclick = async () => {
+        const kind = b.dataset.s; b.disabled = true; b.textContent = 'Preparing…';
+        try {
+          if (kind === 'txt') await shareText(r, f);
+          else if (kind === 'img') await shareFile(await cardImage(r, f), safeName(r.title) + '.jpg', 'image/jpeg', r.title);
+          else await shareFile(await recipePDF(r, f), safeName(r.title) + '.pdf', 'application/pdf', r.title);
+          close();
+        } catch (e) {
+          if (e && e.name === 'AbortError') { close(); return; }
+          console.error(e); close(); toast('Couldn’t prepare that. Try Plain text.', 3500);
+        }
+      });
+    });
+}
+const safeName = s => (s || 'Recipe').replace(/[^\p{L}\p{N} \-_.]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Recipe';
+function recipeText(r, f) {
+  const lines = [r.title, ''];
+  const m = metaLine(r); if (m) lines.push(m, '');
+  lines.push('INGREDIENTS');
+  (r.ingredients || []).forEach(l => lines.push(/^#\s/.test(l) ? '\n' + l.slice(2).toUpperCase() : '• ' + P.scaleLine(l, f)));
+  lines.push('', 'STEPS');
+  let n = 0; (r.steps || []).forEach(s => lines.push(/^#\s/.test(s) ? '\n' + s.slice(2).toUpperCase() : (++n) + '. ' + s));
+  if (r.notes) lines.push('', 'NOTES', r.notes);
+  if (r.sourceUrl) lines.push('', 'Original: ' + r.sourceUrl);
+  return lines.join('\n');
+}
+async function shareText(r, f) {
+  const text = recipeText(r, f);
+  if (navigator.share) { await navigator.share({ title: r.title, text }); return; }
+  await navigator.clipboard.writeText(text); toast('Recipe copied. Paste it into a message.');
+}
+async function shareFile(blob, name, type, title) {
+  const file = new File([blob], name, { type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title }); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function loadImg(src) {
+  return new Promise(res => {
+    if (!src) return res(null);
+    const img = new Image(); let done = false;
+    const fin = v => { if (!done) { done = true; res(v); } };
+    if (!/^data:/.test(src)) img.crossOrigin = 'anonymous';
+    img.onload = () => fin(img); img.onerror = () => fin(null);
+    setTimeout(() => fin(null), 5000);
+    img.src = src;
+  });
+}
+function wrap(ctx, text, maxW) {
+  const words = String(text).split(/\s+/); const out = []; let line = '';
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
+async function cardImage(r, f) {
+  const W = 1080, PAD = 72, inner = W - PAD * 2;
+  const serif = '"Iowan Old Style", Palatino, Georgia, serif', sans = '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  let img = await loadImg(r.image);
+  const meas = document.createElement('canvas').getContext('2d');
+  const blocks = []; // [type, lines, font, lh, color, extra]
+  const push = (type, text, font, lh, maxW, color) => { meas.font = font; blocks.push({ type, lines: wrap(meas, text, maxW), font, lh, color }); };
+  push('title', r.title, '600 64px ' + serif, 76, inner, '#3A2E28');
+  const m = metaLine(r); if (m) push('meta', m, '500 30px ' + sans, 42, inner, '#82715F');
+  push('h', 'Ingredients', '600 40px ' + serif, 56, inner, '#B4532A');
+  (r.ingredients || []).forEach(l => /^#\s/.test(l) ? push('sub', l.slice(2), '600 32px ' + serif, 46, inner, '#3A2E28') : push('ing', P.scaleLine(l, f), '400 31px ' + sans, 43, inner - 34, '#3A2E28'));
+  push('h', 'Steps', '600 40px ' + serif, 56, inner, '#B4532A');
+  let n = 0; (r.steps || []).forEach(s => /^#\s/.test(s) ? push('sub', s.slice(2), '600 32px ' + serif, 46, inner, '#3A2E28') : (n++, push('step', s, '400 31px ' + sans, 44, inner - 64, '#3A2E28'), blocks[blocks.length - 1].n = n));
+  const photoH = 640;
+  const gap = { title: 14, meta: 34, h: 18, sub: 10, ing: 10, step: 18 };
+  let H = PAD + (img ? photoH + 48 : 0);
+  for (const b of blocks) H += b.lines.length * b.lh + (gap[b.type] || 10) + (b.type === 'h' ? 26 : 0);
+  H += 120;
+  const scale = H > 12000 ? 12000 / H : 1;
+  const c = document.createElement('canvas'); c.width = Math.round(W * scale); c.height = Math.round(H * scale);
+  const ctx = c.getContext('2d'); ctx.scale(scale, scale);
+  ctx.fillStyle = '#FFFBF2'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#B4532A'; ctx.fillRect(0, 0, W, 14);
+  let y = PAD;
+  if (img) {
+    const ir = img.width / img.height, br = inner / photoH; let sw, sh, sx, sy;
+    if (ir > br) { sh = img.height; sw = sh * br; sx = (img.width - sw) / 2; sy = 0; } else { sw = img.width; sh = sw / br; sx = 0; sy = (img.height - sh) / 2; }
+    ctx.save(); roundRect(ctx, PAD, y, inner, photoH, 28); ctx.clip();
+    try { ctx.drawImage(img, sx, sy, sw, sh, PAD, y, inner, photoH); } catch (e) { }
+    ctx.restore(); y += photoH + 48;
+  }
+  ctx.textBaseline = 'top';
+  for (const b of blocks) {
+    if (b.type === 'h') { y += 26; ctx.strokeStyle = '#E5D6BD'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(PAD, y - 14); ctx.lineTo(W - PAD, y - 14); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.font = b.font; ctx.fillStyle = b.color;
+    let x = PAD;
+    if (b.type === 'ing') { ctx.fillStyle = '#5F7A55'; ctx.beginPath(); ctx.arc(PAD + 9, y + 21, 7, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = b.color; x = PAD + 34; }
+    if (b.type === 'step') { ctx.fillStyle = '#B4532A'; ctx.beginPath(); ctx.arc(PAD + 22, y + 22, 22, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '700 24px ' + sans; ctx.textAlign = 'center'; ctx.fillText(String(b.n), PAD + 22, y + 9); ctx.textAlign = 'left'; ctx.font = b.font; ctx.fillStyle = b.color; x = PAD + 64; }
+    for (const ln of b.lines) { ctx.fillText(ln, x, y); y += b.lh; }
+    y += gap[b.type] || 10;
+  }
+  y += 30;
+  ctx.font = '500 26px ' + sans; ctx.fillStyle = '#82715F';
+  const foot = 'Shared from Recipe Warehouse' + (r.sourceUrl ? ' · ' + (r.sourceName || host(r.sourceUrl)) : '');
+  ctx.fillText(foot.length > 70 ? foot.slice(0, 69) + '…' : foot, PAD, y);
+  return await new Promise((res, rej) => { try { c.toBlob(b => b ? res(b) : rej(new Error('toBlob')), 'image/jpeg', 0.9); } catch (e) { rej(e); } });
+}
+function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+const pdfSafe = s => String(s || '').replace(/[½]/g, '1/2').replace(/[⅓]/g, '1/3').replace(/[⅔]/g, '2/3').replace(/[¼]/g, '1/4').replace(/[¾]/g, '3/4').replace(/[⅛]/g, '1/8').replace(/[⅜]/g, '3/8').replace(/[⅝]/g, '5/8').replace(/[⅞]/g, '7/8')
+  .replace(/(\d)(\d\/\d)/g, '$1 $2').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[•]/g, '-').replace(/°/g, ' deg').replace(/[^\x00-\xFF]/g, '');
+async function recipePDF(r, f) {
+  if (!window.jspdf) throw new Error('PDF library missing');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 56, inner = W - M * 2;
+  let y = M;
+  const need = h => { if (y + h > H - M) { doc.addPage(); y = M; } };
+  doc.setFillColor(180, 83, 42); doc.rect(0, 0, W, 8, 'F');
+  const img = await loadImg(r.image);
+  if (img) {
+    try {
+      const c = document.createElement('canvas'); const ph = 260, br = inner / ph; const ir = img.width / img.height;
+      c.width = 1000; c.height = Math.round(1000 / br);
+      let sw, sh, sx, sy; if (ir > br) { sh = img.height; sw = sh * br; sx = (img.width - sw) / 2; sy = 0; } else { sw = img.width; sh = sw / br; sx = 0; sy = (img.height - sh) / 2; }
+      c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      doc.addImage(c.toDataURL('image/jpeg', 0.85), 'JPEG', M, y, inner, ph); y += ph + 22;
+    } catch (e) { }
+  }
+  const text = (t, font, style, size, color, indent, lh) => {
+    doc.setFont(font, style); doc.setFontSize(size); doc.setTextColor(...color);
+    const lines = doc.splitTextToSize(pdfSafe(t), inner - (indent || 0));
+    for (const ln of lines) { need(lh); doc.text(ln, M + (indent || 0), y + size * 0.8); y += lh; }
+  };
+  text(r.title, 'times', 'bold', 26, [58, 46, 40], 0, 30); y += 4;
+  const m = metaLine(r); if (m) { text(m, 'helvetica', 'normal', 11, [130, 113, 95], 0, 15); }
+  y += 10;
+  const head = t => { y += 8; need(40); doc.setDrawColor(229, 214, 189); doc.setLineDashPattern([3, 3], 0); doc.line(M, y, W - M, y); doc.setLineDashPattern([], 0); y += 12; text(t, 'times', 'bold', 17, [180, 83, 42], 0, 22); y += 2; };
+  head('Ingredients');
+  (r.ingredients || []).forEach(l => {
+    if (/^#\s/.test(l)) { y += 4; text(l.slice(2), 'times', 'bold', 13, [58, 46, 40], 0, 17); return; }
+    need(16); doc.setFillColor(95, 122, 85); doc.circle(M + 3, y + 6, 2.2, 'F');
+    text(P.scaleLine(l, f), 'helvetica', 'normal', 11.5, [58, 46, 40], 14, 16); y += 2;
+  });
+  head('Steps');
+  let n = 0;
+  (r.steps || []).forEach(s => {
+    if (/^#\s/.test(s)) { y += 4; text(s.slice(2), 'times', 'bold', 13, [58, 46, 40], 0, 17); return; }
+    n++; need(18); doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(180, 83, 42); doc.text(n + '.', M, y + 9.5);
+    text(s, 'helvetica', 'normal', 11.5, [58, 46, 40], 20, 16); y += 6;
+  });
+  if (r.notes) { head('Notes'); text(r.notes, 'helvetica', 'normal', 11.5, [58, 46, 40], 0, 16); }
+  y += 14; text('Shared from Recipe Warehouse' + (r.sourceUrl ? ' - original: ' + r.sourceUrl : ''), 'helvetica', 'normal', 9, [130, 113, 95], 0, 12);
+  return doc.output('blob');
+}
+
+/* ================= backup ================= */
+function backupPrompt(title) {
+  sheet('<h2>' + esc(title) + '</h2><p class="muted">Back it up to iCloud now so it’s safe even if something happens to this phone. In the menu that opens, tap <b>Save to Files</b>, pick the <b>Recipe Warehouse</b> folder in iCloud Drive, and tap <b>Save</b> (choose <b>Replace</b> if asked).</p><button class="btn primary" data-b>Back up to iCloud</button><button class="btn ghost" data-c>Not now</button>', (el, close) => {
+    el.querySelector('[data-c]').onclick = close;
+    el.querySelector('[data-b]').onclick = async () => { close(); await backupNow(); };
+  });
+}
+async function backupNow() {
+  const data = { app: 'recipe-warehouse', version: 1, exportedAt: new Date().toISOString(), recipes, settings: { pantry: settings.pantry, tools: settings.tools, assumeBasics: settings.assumeBasics } };
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+  try {
+    await shareFile(blob, 'Recipe Warehouse Backup.json', 'application/json', 'Recipe Warehouse Backup');
+    settings.pending = 0; settings.lastBackup = Date.now(); await saveSettings();
+    toast('Backup handed to Files. Make sure you tapped Save.', 3200);
+    route();
+  } catch (e) {
+    if (e && e.name === 'AbortError') { toast('Backup cancelled'); return; }
+    console.error(e); toast('Backup didn’t work. Try again from Backup & help.', 3500);
+  }
+}
+async function restoreFrom(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { toast('That file isn’t a Recipe Warehouse backup.', 3500); return; }
+  const list = Array.isArray(data) ? data : data && data.recipes;
+  if (!Array.isArray(list)) { toast('That file isn’t a Recipe Warehouse backup.', 3500); return; }
+  let added = 0, updated = 0;
+  for (const r of list) {
+    if (!r || !r.id || !r.title) continue;
+    const ex = recipes.find(x => x.id === r.id);
+    if (ex && (ex.updatedAt || 0) >= (r.updatedAt || 0)) continue;
+    await DB.put(r);
+    if (ex) { recipes[recipes.indexOf(ex)] = r; updated++; } else { recipes.push(r); added++; }
+  }
+  if (data.settings && !settings.pantry.length) Object.assign(settings, data.settings);
+  await saveSettings();
+  toast('Restored: ' + added + ' added, ' + updated + ' updated.', 3500);
+  route();
+}
+
+/* ================= pantry ================= */
+function renderPantry() {
+  setTop('What can I make?');
+  let html = '<p class="muted" style="margin-top:0">Add what you have. Your saved recipes are ranked by how much of each you can already make.</p>';
+  html += '<div class="field"><span>Ingredients I have</span><div class="tagbox" id="pBox"></div></div>';
+  html += '<label class="row small" style="margin:-4px 0 14px;gap:8px"><input type="checkbox" id="pBasics" ' + (settings.assumeBasics ? 'checked' : '') + ' style="width:20px;height:20px"> I have the basics (salt, pepper, oil, water)</label>';
+  html += '<details class="help"><summary>My cookware</summary><p class="small muted" style="margin-top:0">Recipes that need something you don’t have are marked. Stove and pots are assumed.</p><div class="wrapchips" id="pTools">' + P.TOOLS.map(([n]) => '<button class="chip ' + (settings.tools.includes(n) ? 'on' : '') + '" data-t="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div></details>';
+  html += '<div class="row" style="margin:6px 0 16px"><button class="btn grow" id="pAI">Get new recipe ideas (AI)</button><button class="btn ghost" id="pClear">Clear</button></div>';
+  html += '<div id="pRes"></div>';
+  view.innerHTML = html;
+  const draw = () => {
+    const box = $('#pBox');
+    box.innerHTML = settings.pantry.map((t, i) => '<span class="chip">' + esc(t) + '<button aria-label="Remove" data-rp="' + i + '">×</button></span>').join('') + '<input id="pIn" placeholder="' + (settings.pantry.length ? 'Add more…' : 'e.g. chicken, rice, garlic') + '" enterkeyhint="done" autocomplete="off">';
+    const inp = $('#pIn');
+    const commit = () => { inp.value.split(',').map(x => x.trim().toLowerCase()).filter(Boolean).forEach(v => { if (!settings.pantry.includes(v)) settings.pantry.push(v); }); inp.value = ''; saveSettings(); draw(); $('#pIn').focus(); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commit(); } });
+    inp.addEventListener('blur', () => { if (inp.value.trim()) { inp.value.split(',').map(x => x.trim().toLowerCase()).filter(Boolean).forEach(v => { if (!settings.pantry.includes(v)) settings.pantry.push(v); }); inp.value = ''; saveSettings(); draw(); } });
+    results();
+  };
+  const results = () => {
+    const res = $('#pRes');
+    if (!recipes.length) { res.innerHTML = '<p class="muted">Save a few recipes first, or tap <b>Get new recipe ideas</b>.</p>'; return; }
+    if (!settings.pantry.length) { res.innerHTML = '<p class="muted">Add a few ingredients to see matches.</p>'; return; }
+    const opts = { assumeBasics: settings.assumeBasics, tools: settings.tools };
+    const scored = recipes.map(r => ({ r, m: P.matchRecipe(r, settings.pantry, opts) })).filter(x => x.m.got > 0 && x.m.total > 0)
+      .sort((a, b) => (a.m.lackTools.length - b.m.lackTools.length) || (b.m.score - a.m.score) || (a.m.missing.length - b.m.missing.length)).slice(0, 15);
+    if (!scored.length) { res.innerHTML = '<p class="muted">None of your saved recipes use these yet. Try <b>Get new recipe ideas</b>.</p>'; return; }
+    res.innerHTML = '<h2 style="margin:0 0 10px">Best matches</h2><div class="stack">' + scored.map(({ r, m }) => {
+      const pct = Math.round(m.score * 100);
+      const miss = m.missing.length ? 'Missing ' + m.missing.length + ': ' + m.missing.slice(0, 4).map(l => P.ingredientCore(l) || l).join(', ') + (m.missing.length > 4 ? '…' : '') : 'You have everything!';
+      return '<a class="card match" href="#/recipe/' + esc(r.id) + '"><div class="row" style="flex-wrap:nowrap"><b class="grow" style="font-family:var(--serif);font-size:17px">' + esc(r.title) + '</b><span class="small muted" style="white-space:nowrap">' + m.got + ' of ' + m.total + '</span></div><div class="bar"><i style="width:' + pct + '%"></i></div><div class="' + (m.missing.length ? 'miss' : 'small') + '" style="' + (m.missing.length ? '' : 'color:var(--sage);font-weight:600') + '">' + esc(miss) + '</div>' + (m.lackTools.length ? '<div class="small miss">Needs: ' + esc(m.lackTools.join(', ')) + '</div>' : '') + '</a>';
+    }).join('') + '</div>';
+  };
+  draw();
+  $('#pBox').addEventListener('click', e => { const b = e.target.closest('[data-rp]'); if (b) { settings.pantry.splice(+b.dataset.rp, 1); saveSettings(); draw(); } });
+  $('#pBasics').onchange = e => { settings.assumeBasics = e.target.checked; saveSettings(); results(); };
+  $('#pTools').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; const n = b.dataset.t; const i = settings.tools.indexOf(n); i >= 0 ? settings.tools.splice(i, 1) : settings.tools.push(n); b.classList.toggle('on'); saveSettings(); results(); };
+  $('#pClear').onclick = () => { settings.pantry = []; saveSettings(); draw(); };
+  $('#pAI').onclick = aiPrompt;
+}
+function aiPrompt() {
+  const have = settings.pantry.length ? settings.pantry.join(', ') : '(nothing listed yet: suggest pantry-staple recipes)';
+  const tools = settings.tools.length ? settings.tools.join(', ') + ', plus a stovetop and basic pots and pans' : 'a stovetop and basic pots and pans only';
+  const prompt = 'I want to cook something using mostly what I already have.\n\nIngredients I have: ' + have + (settings.assumeBasics ? ' (I also have salt, pepper, oil and water)' : '') + '\nCookware I have: ' + tools + '\n\nGive me 1 complete recipe that uses as many of my ingredients as possible and needs at most 2 extra items. Format it exactly like this so I can save it:\n\n[Recipe title on the first line]\nServes: [number]\nTotal time: [minutes] min\n\nIngredients:\n- [amount] [ingredient]\n\nSteps:\n1. [step]\n\nAfter the recipe, list 2 other short ideas I could make instead.';
+  sheet('<h2>Get recipe ideas from AI</h2><ol class="steplist"><li>Tap <b>Copy request</b>.</li><li>Open ChatGPT, Gemini or Claude (any free account works) and paste it.</li><li>Like the answer? Copy the recipe, come back, and use <b>Add → Paste recipe text</b> to save it.</li></ol><textarea class="inp" readonly style="min-height:160px;font-size:14px">' + esc(prompt) + '</textarea><button class="btn primary" data-copy>Copy request</button><button class="btn ghost" data-c>Close</button>', (el, close) => {
+    el.querySelector('[data-c]').onclick = close;
+    el.querySelector('[data-copy]').onclick = async () => {
+      try { await navigator.clipboard.writeText(prompt); toast('Copied! Now paste it into your AI app.', 3000); }
+      catch (e) { const t = el.querySelector('textarea'); t.removeAttribute('readonly'); t.focus(); t.select(); toast('Tap and hold the text, then Copy.', 3000); }
+    };
+  });
+}
+
+/* ================= settings / help ================= */
+function renderSettings() {
+  setTop('Backup & help');
+  const last = settings.lastBackup ? new Date(settings.lastBackup).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'never';
+  let html = '<div class="card pad stack"><h2>iCloud backup</h2><p class="muted" style="margin:0">' + recipes.length + ' recipe' + (recipes.length === 1 ? '' : 's') + ' on this phone · last backup: ' + esc(last) + (settings.pending ? ' · <b style="color:var(--warn)">' + settings.pending + ' unsaved change' + (settings.pending === 1 ? '' : 's') + '</b>' : '') + '</p>' +
+    '<button class="btn primary block" id="sBk">Back up now</button><button class="btn block" id="sRs">Restore from a backup</button><input type="file" id="sRsIn" accept="application/json,.json,text/plain" class="hidden">' +
+    '<label class="row small" style="gap:8px"><input type="checkbox" id="sAsk" ' + (settings.askBackup ? 'checked' : '') + ' style="width:20px;height:20px"> Ask to back up after every save</label></div>';
+  html += '<h2 style="margin:24px 0 10px">Help</h2>';
+  html += '<details class="help"><summary>Save recipes from Instagram or any website</summary><ol class="steplist"><li>Open the recipe page in Safari and tap <b>Share</b> (in Safari: tap <b>•••</b> next to the address bar, then <b>Share</b>). If the link opened inside Instagram, use Instagram’s <b>•••</b> menu to open it in your browser first.</li><li>Choose <b>Save to Recipe Warehouse</b>. Wait for the “Recipe copied” notification.</li><li>Open Recipe Warehouse → <b>Add</b> → <b>Paste from Save button</b>. Tap <b>Paste</b> if your phone asks.</li><li>Check the recipe and tap <b>Save recipe</b>.</li></ol><p class="small muted">Don’t see “Save to Recipe Warehouse” in the Share menu? Scroll to the bottom of the Share menu and tap <b>Edit Actions…</b> to add it.</p></details>';
+  html += '<details class="help"><summary>How backup works</summary><p>Your recipes live on this phone and work without internet. A backup is one file, <b>Recipe Warehouse Backup.json</b>, saved in iCloud Drive. If you ever get a new phone or the recipes disappear, open the app, tap <b>Restore from a backup</b>, and pick that file.</p><p class="small muted">Tip: the first time, in Save to Files, tap iCloud Drive, make a folder called Recipe Warehouse, and save there. After that, choose Replace each time.</p></details>';
+  html += '<details class="help"><summary>Using it on a computer</summary><p>Open the same web address in Chrome or Edge, go to Backup &amp; help, and restore from the backup file (on Windows, iCloud Drive appears in File Explorer once iCloud for Windows is installed). Changes made on the computer stay there until you back up and restore on the phone.</p></details>';
+  html += '<details class="help"><summary>Why does a recipe need checking?</summary><p>Most recipe websites include hidden recipe data, which imports perfectly. Captions, PDFs and some websites don’t, so the app makes its best guess and asks you to check. Use the arrow buttons to move a line between Ingredients and Steps.</p></details>';
+  html += '<p class="small muted" style="text-align:center;margin:24px 0">Recipe Warehouse · version 1.0</p>';
+  view.innerHTML = html;
+  $('#sBk').onclick = backupNow;
+  $('#sRs').onclick = () => $('#sRsIn').click();
+  $('#sRsIn').onchange = e => { const f = e.target.files[0]; if (f) restoreFrom(f); e.target.value = ''; };
+  $('#sAsk').onchange = e => { settings.askBackup = e.target.checked; saveSettings(); };
+}
+
+/* ================= start ================= */
+(async () => {
+  try { await loadAll(); }
+  catch (e) { console.error(e); view.innerHTML = '<div class="card pad"><h2>Storage is unavailable</h2><p>This browser blocked saving data (Private Browsing does this). Open the app from its Home Screen icon or a normal Safari tab.</p></div>'; return; }
+  route();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+})();
+}
+</script>
+</body>
+</html>
