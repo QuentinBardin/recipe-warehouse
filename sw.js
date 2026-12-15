@@ -1,5 +1,5 @@
 // Recipe Warehouse service worker: keeps the app working offline.
-const VERSION = 'rw-v1.0.2';
+const VERSION = 'rw-v1.0.3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'jspdf.umd.min.js', 'pdf.min.js', 'pdf.worker.min.js'];
 
 self.addEventListener('install', e => {

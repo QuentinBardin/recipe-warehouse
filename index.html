@@ -607,7 +607,9 @@ P.MARK = 'RECIPE-WAREHOUSE';
 /* The Shortcut sends the page as Base64, because iOS turns raw HTML into plain text.
    Returns the page, '' if the Base64 is incomplete, or null if this isn't an encoded page. */
 function decodePage(body) {
-  if (!/^\s*(PC|77u\/|ICA|Cg|DQo|CQ)[A-Za-z0-9+/=\s]*$/.test(body)) return null;
+  // Only the Base64 alphabet and line breaks: HTML has "<" and recipe text has spaces.
+  // Don't guess from the first characters, which depend on how each page starts.
+  if (!/^[A-Za-z0-9+/=\r\n]{16,}$/.test(body.trim())) return null;
   // Padding followed by more text means a second page (two links shared at once): keep the first.
   const packed = body.replace(/\s+/g, '').replace(/(=+)[^=][\s\S]*$/, '$1');
   if (packed.length % 4) return '';
